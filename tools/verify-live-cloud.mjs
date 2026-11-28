@@ -1,14 +1,14 @@
 /* ============================================================
    SOS团 · 真实 Supabase 线上验收（会写真实数据，结束后清理）
    环境变量：
-     SOS_SITE   https://zhangbogao.github.io/sos-site/
+     SOS_SITE   https://zhangbogao.github.io/save-the-world/
      SOS_SB     https://xxxx.supabase.co
      SOS_ANON   anon key
      SOS_ADMIN_EMAIL / SOS_ADMIN_PASS
      SOS_CDP    http://127.0.0.1:9341
    ============================================================ */
 const CDP = process.env.SOS_CDP || 'http://127.0.0.1:9341';
-const SITE = process.env.SOS_SITE || 'https://zhangbogao.github.io/sos-site/';
+const SITE = process.env.SOS_SITE || 'https://zhangbogao.github.io/save-the-world/';
 const SB = process.env.SOS_SB;
 const ANON = process.env.SOS_ANON;
 const EMAIL = process.env.SOS_ADMIN_EMAIL;

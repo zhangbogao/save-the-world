@@ -1,7 +1,7 @@
 # SOS团 · 让世界变得更热闹的凉宫春日团
 
 同人致敬静态站点，纯 HTML/CSS/JS，无构建步骤、无外部依赖。
-线上地址：<https://zhangbogao.github.io/sos-site/>
+线上地址：<https://zhangbogao.github.io/save-the-world/>
 
 两种运行模式，切换只改 `assets/config.js` 一个文件：
 

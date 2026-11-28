@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const prov = JSON.parse(fs.readFileSync(path.join(ROOT, 'supabase', 'provision.json'), 'utf8'));
 const CDP = process.env.SOS_CDP || 'http://127.0.0.1:9345';
-const SITE = process.env.SOS_SITE || 'https://zhangbogao.github.io/sos-site/';
+const SITE = process.env.SOS_SITE || 'https://zhangbogao.github.io/save-the-world/';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const target = await (await fetch(`${CDP}/json/new?${encodeURIComponent('about:blank')}`, { method: 'PUT' })).json();
