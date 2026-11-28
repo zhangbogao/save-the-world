@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>社区广场 · Save the World</title>
+<meta name="description" content="SOS 团社区广场：发布动态、评论互动、点赞。团员带认证标记。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230b0e23'/%3E%3Ctext x='50' y='72' font-size='58' text-anchor='middle' fill='%23ffd400'%3E%E2%98%85%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/config.js"></script>
+<script src="assets/backend.js"></script>
+<script src="assets/common.js" defer></script>
+<script src="assets/announce.js" defer></script>
+<script src="assets/achievements.js" defer></script>
+<script src="assets/community.js" defer></script>
+</head>
+<body>
+
+<div class="stars"></div>
+
+<header class="topbar">
+  <div class="inner">
+    <a class="brand" href="index.html">SOS<small>凉宫春日团</small></a>
+    <nav class="nav" aria-label="主导航">
+      <a href="index.html">首页</a>
+      <a href="community.html">社区广场</a>
+      <a href="members.html">团员名簿</a>
+      <a href="activities.html">活动记录</a>
+      <a href="join.html">入团申请</a>
+    </nav>
+    <button class="themeBtn" data-theme-toggle title="切换日间/夜间">🌙</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <header class="pageHead">
+    <h1>社区广场 <em>COMMUNITY</em></h1>
+    <p>发布日常、讨论话题、给别人的动态点赞。团员发言带 <span class="memberTag">✓ 团员</span> 认证标记；访客也能参与，只是标记不同。</p>
+  </header>
+
+  <!-- 发布框 -->
+  <section>
+    <div class="composer" id="composer">
+      <div class="composerTop">
+        <div class="composerWho" id="composerWho">正在识别身份…</div>
+        <button class="chatMini chatLoginLink" type="button" id="composerLoginBtn">团员登录</button>
+      </div>
+
+      <div class="composerLogin" id="composerLogin" hidden>
+        <input class="composerInput" id="composerCode" type="text" maxlength="24" placeholder="输入入团码登录（只需入团码）">
+        <button class="btn chatSend" type="button" id="composerLoginSubmit">登录</button>
+        <button class="chatMini" type="button" id="composerLoginCancel">取消</button>
+      </div>
+
+      <textarea class="composerBody" id="composerBody" maxlength="500" rows="3" placeholder="说点什么…（500 字以内）"></textarea>
+
+      <div class="composerFoot">
+        <input class="composerNick" id="composerNick" type="text" maxlength="16" placeholder="你的昵称">
+        <span class="composerCount" id="composerCount">0 / 500</span>
+        <button class="btn" type="button" id="composerSend">发布</button>
+      </div>
+      <div class="status" id="composerStatus" role="status"></div>
+    </div>
+  </section>
+
+  <!-- 信息流 -->
+  <section>
+    <div class="feedHead">
+      <h2 style="margin-bottom:0">动态 <em>FEED</em></h2>
+      <button class="chatMini" type="button" id="feedRefresh">刷新</button>
+    </div>
+    <div class="feed" id="feed"></div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="badge">SOS BRIGADE · OFFICIAL FAN PAGE</div>
+  <div class="counter" data-visits>00000000</div>
+  <div>你的访问次数（保存在本地浏览器）</div>
+  <nav aria-label="页脚导航">
+    <a href="index.html">首页</a>
+    <a href="community.html">社区广场</a>
+    <a href="members.html">团员名簿</a>
+    <a href="activities.html">活动记录</a>
+    <a href="join.html">入团申请</a>
+  </nav>
+  <div>最后更新：2026-11-28 · 最佳浏览环境：有好奇心的浏览器</div>
+  <div style="margin-top:12px;opacity:.7">本页为同人致敬作品，与《凉宫春日的忧郁》官方及版权方无关联。</div>
+</footer>
+
+</body>
+</html>

@@ -21,6 +21,7 @@
     <a class="brand" href="index.html">SOS<small>凉宫春日团</small></a>
     <nav class="nav" aria-label="主导航">
       <a href="index.html">首页</a>
+      <a href="community.html">社区广场</a>
       <a href="members.html">团员名簿</a>
       <a href="activities.html">活动记录</a>
       <a href="join.html">入团申请</a>
@@ -105,15 +106,18 @@
     </div>
 
     <div class="panel" style="margin-top:26px">
-      <h3>闲聊室管理</h3>
-      <p>删除后会立即从访客的聊天窗消失。最近 100 条。</p>
-      <div class="status" id="msgMsg" role="status"></div>
-      <div id="msgList"></div>
+      <h3>社区广场管理</h3>
+      <p>最近 100 条动态与评论。删除动态会连带删除它下面的评论。</p>
+      <div class="status" id="postMsg" role="status"></div>
+      <div id="postList"></div>
+      <h3 style="font-size:16px;margin-top:20px">最新评论</h3>
+      <div class="status" id="cmtMsg" role="status"></div>
+      <div id="cmtList"></div>
     </div>
 
     <div class="panel" style="margin-top:26px">
       <h3>团员入团码</h3>
-      <p>把对应的码私下发给团员。他们输入「昵称 + 入团码」即可在闲聊室以团员身份发言，消息带 ✓团员 标记，其他人无法冒用这个昵称。</p>
+      <p>把对应的码私下发给团员。他们输入入团码即可在社区广场以团员身份发言，消息带 ✓团员 标记，其他人无法冒用这个昵称。</p>
       <div class="status" id="codeMsg" role="status"></div>
       <div id="codeList" class="annList"></div>
     </div>
@@ -127,7 +131,8 @@
   <div>你的访问次数（保存在本地浏览器）</div>
   <nav aria-label="页脚导航">
     <a href="index.html">首页</a>
-    <a href="members.html">团员名簿</a>
+    <a href="community.html">社区广场</a>
+      <a href="members.html">团员名簿</a>
     <a href="activities.html">活动记录</a>
     <a href="join.html">入团申请</a>
   </nav>
@@ -459,20 +464,22 @@
 })();
 
 /* ============================================================
-   闲聊室管理
+   社区广场管理（动态 / 评论）
    ============================================================ */
 (function () {
   'use strict';
-  var listEl = document.getElementById('msgList');
-  var msgEl = document.getElementById('msgMsg');
-  if (!listEl) return;
+  var postListEl = document.getElementById('postList');
+  var postMsgEl = document.getElementById('postMsg');
+  var cmtListEl = document.getElementById('cmtList');
+  var cmtMsgEl = document.getElementById('cmtMsg');
+  if (!postListEl) return;
   if (!window.SosBackend || !SosBackend.configured) return;
 
-  var rows = [];
+  var posts = [], comments = [];
 
-  function msg(text, isError) {
-    msgEl.textContent = text || '';
-    msgEl.className = 'status' + (isError ? ' err' : '');
+  function setMsg(el, text, isError) {
+    el.textContent = text || '';
+    el.className = 'status' + (isError ? ' err' : '');
   }
 
   function fmt(iso) {
@@ -483,57 +490,83 @@
     return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
   }
 
-  function render() {
-    listEl.textContent = '';
-    if (!rows.length) {
+  function row(nick, body, time, onDelete, extra) {
+    var r = document.createElement('div');
+    r.className = 'msgRow';
+
+    var who = document.createElement('span');
+    who.className = 'who';
+    who.textContent = nick + (extra ? ' · ' + extra : '');
+
+    var txt = document.createElement('span');
+    txt.className = 'txt';
+    txt.textContent = body;
+
+    var meta = document.createElement('span');
+    meta.className = 'meta';
+    meta.textContent = time;
+
+    var del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'btn ghost';
+    del.style.cssText = 'padding:4px 12px;font-size:12px';
+    del.textContent = '删除';
+    del.addEventListener('click', onDelete);
+
+    r.append(who, txt, meta, del);
+    return r;
+  }
+
+  function renderPosts() {
+    postListEl.textContent = '';
+    if (!posts.length) {
       var e = document.createElement('div');
       e.className = 'empty';
-      e.textContent = '聊天室还没有消息。';
-      listEl.appendChild(e);
+      e.textContent = '还没有动态。';
+      postListEl.appendChild(e);
       return;
     }
-
-    rows.forEach(function (r) {
-      var row = document.createElement('div');
-      row.className = 'msgRow' + (r.visible ? '' : ' hidden-msg');
-
-      var who = document.createElement('span');
-      who.className = 'who';
-      who.textContent = r.nick;
-
-      var txt = document.createElement('span');
-      txt.className = 'txt';
-      txt.textContent = r.body;
-
-      var meta = document.createElement('span');
-      meta.className = 'meta';
-      meta.textContent = fmt(r.created_at);
-
-      var del = document.createElement('button');
-      del.type = 'button';
-      del.className = 'btn ghost';
-      del.style.cssText = 'padding:4px 12px;font-size:12px';
-      del.textContent = '删除';
-      del.addEventListener('click', function () {
-        SosBackend.deleteMessage(r.id).then(function () {
-          msg('已删除。');
-          return load();
+    posts.forEach(function (p) {
+      postListEl.appendChild(row(p.nick, p.body, fmt(p.created_at), function () {
+        SosBackend.deletePost(p.id).then(function () {
+          setMsg(postMsgEl, '动态已删除（含其下评论）。');
+          return loadAll();
         }).catch(function (err) {
-          msg(err.message || String(err), true);
+          setMsg(postMsgEl, err.message || String(err), true);
         });
-      });
-
-      row.append(who, txt, meta, del);
-      listEl.appendChild(row);
+      }));
     });
   }
 
-  function load() {
-    return SosBackend.listAllMessages().then(function (data) {
-      rows = Array.isArray(data) ? data : [];
-      render();
+  function renderComments() {
+    cmtListEl.textContent = '';
+    if (!comments.length) {
+      var e = document.createElement('div');
+      e.className = 'empty';
+      e.textContent = '还没有评论。';
+      cmtListEl.appendChild(e);
+      return;
+    }
+    comments.forEach(function (c) {
+      cmtListEl.appendChild(row(c.nick, c.body, fmt(c.created_at), function () {
+        SosBackend.deleteComment(c.id).then(function () {
+          setMsg(cmtMsgEl, '评论已删除。');
+          return loadAll();
+        }).catch(function (err) {
+          setMsg(cmtMsgEl, err.message || String(err), true);
+        });
+      }, '评论'));
+    });
+  }
+
+  function loadAll() {
+    return Promise.all([SosBackend.listAllPosts(), SosBackend.listAllComments()]).then(function (res) {
+      posts = Array.isArray(res[0]) ? res[0] : [];
+      comments = Array.isArray(res[1]) ? res[1] : [];
+      renderPosts();
+      renderComments();
     }).catch(function (err) {
-      msg(err.message || String(err), true);
+      setMsg(postMsgEl, err.message || String(err), true);
     });
   }
 
@@ -542,9 +575,8 @@
     var t = setInterval(function () {
       if (!panel.hidden) {
         clearInterval(t);
-        load();
-        // 后台停留时每 8 秒自动刷新，能看到新消息
-        setInterval(load, 8000);
+        loadAll();
+        setInterval(loadAll, 15000);
       }
     }, 900);
   }

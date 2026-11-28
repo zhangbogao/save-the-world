@@ -106,33 +106,6 @@
     });
   }
 
-  /* ---------------- 闲聊室 ---------------- */
-
-  // 公开：拉最近消息（按时间正序返回，便于渲染）
-  function listMessages(sinceIso) {
-    var q = '/rest/v1/messages?select=id,nick,body,member_id,created_at' +
-      '&visible=eq.true' +
-      '&order=created_at.desc&limit=80';
-    return request(q).then(function (rows) {
-      var list = Array.isArray(rows) ? rows.slice().reverse() : [];
-      if (sinceIso) list = list.filter(function (m) { return m.created_at > sinceIso; });
-      return list;
-    });
-  }
-
-  // 公开：发一条消息
-  function sendMessage(nick, body) {
-    var n = String(nick || '').trim().slice(0, 16);
-    var b = String(body || '').trim().slice(0, 200);
-    if (!n) return Promise.reject(new Error('请先填一个昵称。'));
-    if (!b) return Promise.reject(new Error('消息不能为空。'));
-    return request('/rest/v1/messages', {
-      method: 'POST',
-      headers: { 'Prefer': 'return=representation' },
-      body: { nick: n, body: b, visible: true }
-    });
-  }
-
   /* ---------------- 团员身份 ---------------- */
 
   // 仅凭入团码校验身份（由数据库 SECURITY DEFINER 函数完成，前端读不到码表）
@@ -146,14 +119,63 @@
     });
   }
 
-  // 团员发言：昵称由入团码在服务端反查并盖章，无法伪造
-  function postMemberMessage(code, body) {
-    return request('/rest/v1/rpc/post_member_message', {
+  /* ---------------- 社区广场（帖子 / 评论 / 点赞） ---------------- */
+
+  // 客户端标识：一台浏览器一个，用于去重点赞
+  function clientKey() {
+    var KEY = 'sos-client-id';
+    try {
+      var v = localStorage.getItem(KEY);
+      if (v && v.length >= 8) return v;
+      var id = 'c' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+      localStorage.setItem(KEY, id);
+      return id;
+    } catch (e) {
+      return 'c' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+    }
+  }
+
+  function getFeed(limit) {
+    return request('/rest/v1/rpc/get_feed', {
+      method: 'POST',
+      body: { p_client: clientKey(), p_limit: limit || 30 }
+    });
+  }
+
+  function getComments(postId) {
+    return request('/rest/v1/rpc/get_comments', {
+      method: 'POST',
+      body: { p_post_id: postId }
+    });
+  }
+
+  function createPost(nick, body, code) {
+    return request('/rest/v1/rpc/create_post', {
       method: 'POST',
       body: {
-        p_code: String(code || '').trim(),
-        p_body: String(body || '').trim()
+        p_nick: String(nick || '').trim(),
+        p_body: String(body || '').trim(),
+        p_code: code ? String(code).trim() : null
       }
+    });
+  }
+
+  function createComment(postId, nick, body, code) {
+    return request('/rest/v1/rpc/create_comment', {
+      method: 'POST',
+      body: {
+        p_post_id: postId,
+        p_nick: String(nick || '').trim(),
+        p_body: String(body || '').trim(),
+        p_code: code ? String(code).trim() : null
+      }
+    });
+  }
+
+  function toggleLike(postId) {
+    return request('/rest/v1/rpc/toggle_like', {
+      method: 'POST',
+      body: { p_post_id: postId, p_client: clientKey() }
     });
   }
 
@@ -292,27 +314,46 @@
 
   /* ---------------- 闲聊室管理（仅管理员） ---------------- */
 
-  function listAllMessages() {
+  // 管理员：查看所有入团码（用于发给团员）
+  function listMemberCodes() {
     return withAuth(function (token) {
-      return request('/rest/v1/messages' +
+      return request('/rest/v1/member_codes?select=application_id,code,created_at&limit=500', { token: token });
+    });
+  }
+
+  /* ---------------- 社区管理（仅管理员） ---------------- */
+
+  function listAllPosts() {
+    return withAuth(function (token) {
+      return request('/rest/v1/posts' +
         '?select=id,nick,body,visible,created_at' +
         '&order=created_at.desc&limit=100', { token: token });
     });
   }
 
-  function deleteMessage(id) {
+  function deletePost(id) {
     return withAuth(function (token) {
-      return request('/rest/v1/messages?id=eq.' + encodeURIComponent(id), {
+      return request('/rest/v1/posts?id=eq.' + encodeURIComponent(id), {
         method: 'DELETE',
         token: token
       });
     });
   }
 
-  // 管理员：查看所有入团码（用于发给团员）
-  function listMemberCodes() {
+  function listAllComments() {
     return withAuth(function (token) {
-      return request('/rest/v1/member_codes?select=application_id,code,created_at&limit=500', { token: token });
+      return request('/rest/v1/comments' +
+        '?select=id,post_id,nick,body,visible,created_at' +
+        '&order=created_at.desc&limit=100', { token: token });
+    });
+  }
+
+  function deleteComment(id) {
+    return withAuth(function (token) {
+      return request('/rest/v1/comments?id=eq.' + encodeURIComponent(id), {
+        method: 'DELETE',
+        token: token
+      });
     });
   }
 
@@ -330,12 +371,17 @@
     createAnnouncement: createAnnouncement,
     setAnnouncementActive: setAnnouncementActive,
     deleteAnnouncement: deleteAnnouncement,
-    listMessages: listMessages,
-    sendMessage: sendMessage,
     memberLogin: memberLogin,
-    postMemberMessage: postMemberMessage,
-    listAllMessages: listAllMessages,
-    deleteMessage: deleteMessage,
-    listMemberCodes: listMemberCodes
+    listMemberCodes: listMemberCodes,
+    clientKey: clientKey,
+    getFeed: getFeed,
+    getComments: getComments,
+    createPost: createPost,
+    createComment: createComment,
+    toggleLike: toggleLike,
+    listAllPosts: listAllPosts,
+    deletePost: deletePost,
+    listAllComments: listAllComments,
+    deleteComment: deleteComment
   };
 })();
