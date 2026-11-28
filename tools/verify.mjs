@@ -6,7 +6,7 @@
      3) node tools/verify.mjs
    退出码 0 = 全部通过，1 = 有失败项
    ============================================================ */
-const CDP = 'http://127.0.0.1:9333';
+const CDP = process.env.SOS_CDP || 'http://127.0.0.1:9333';
 const BASE = process.env.SOS_BASE || 'http://127.0.0.1:8788/';
 
 const results = [];
