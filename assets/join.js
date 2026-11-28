@@ -170,6 +170,7 @@
         form.reset();
         reasonHint.textContent = '0 / 120';
         joinBtn.textContent = '已提交 ✓';
+        if (window.SosAch) window.SosAch.unlock('apply');
         setTimeout(function () {
           joinBtn.disabled = false;
           joinBtn.textContent = '提交申请';
@@ -283,6 +284,7 @@
     form.reset();
     reasonHint.textContent = '0 / 120';
     joinBtn.textContent = '已受理 ✓';
+    if (window.SosAch) window.SosAch.unlock('apply');
     joinBtn.disabled = true;
     setTimeout(function () {
       joinBtn.textContent = '提交申请';

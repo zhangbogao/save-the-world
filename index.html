@@ -7,7 +7,11 @@
 <meta name="description" content="SOS团同人致敬站：今日不可思议抽签、团员名簿、活动记录与入团申请。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230b0e23'/%3E%3Ctext x='50' y='72' font-size='58' text-anchor='middle' fill='%23ffd400'%3E%E2%98%85%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="assets/style.css">
+<script src="assets/config.js"></script>
+<script src="assets/backend.js"></script>
 <script src="assets/common.js" defer></script>
+<script src="assets/announce.js" defer></script>
+<script src="assets/achievements.js" defer></script>
 </head>
 <body>
 
@@ -162,7 +166,55 @@
   ];
   const btn = document.getElementById('drawBtn');
   const out = document.getElementById('drawResult');
+  const hint = document.querySelector('.draw .hint');
   document.getElementById('poolCount').textContent = pool.length;
+
+  /* ---------- 每日固定签：用日期做种子，全站当天同一个签 ---------- */
+  function dayKey() {
+    const d = new Date();
+    const p = n => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+  function hash(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+  const todayIndex = hash('sos-' + dayKey()) % pool.length;
+  const todayFortune = pool[todayIndex];
+
+  /* ---------- 今日抽签次数（本机） ---------- */
+  function bumpToday() {
+    try {
+      const key = 'sos-draw-' + dayKey();
+      const n = (parseInt(localStorage.getItem(key) || '0', 10) || 0) + 1;
+      localStorage.setItem(key, String(n));
+      return n;
+    } catch (e) { return 1; }
+  }
+  function todayCount() {
+    try {
+      return parseInt(localStorage.getItem('sos-draw-' + dayKey()) || '0', 10) || 0;
+    } catch (e) { return 0; }
+  }
+
+  function renderHint(extra) {
+    if (!hint) return;
+    hint.textContent = '';
+    const base = document.createElement('span');
+    base.textContent = '每日固定签 · 今天全站同一个签 · 共 ' + pool.length + ' 种可能';
+    hint.appendChild(base);
+    if (extra) {
+      const s = document.createElement('span');
+      s.style.cssText = 'display:block;margin-top:4px;color:var(--yellow);font-weight:700';
+      s.textContent = extra;
+      hint.appendChild(s);
+    }
+  }
+  renderHint(todayCount() ? '你今天已经抽了 ' + todayCount() + ' 次' : '');
 
   btn.addEventListener('click', () => {
     btn.disabled = true;
@@ -175,11 +227,19 @@
       out.classList.add('pop');
       if (++n > 8) {
         clearInterval(timer);
-        out.textContent = '★ ' + pool[Math.floor(Math.random() * pool.length)];
+        out.textContent = '★ ' + todayFortune;
         out.classList.remove('pop');
         void out.offsetWidth;
         out.classList.add('pop');
         btn.disabled = false;
+
+        const c = bumpToday();
+        renderHint('你今天已经抽了 ' + c + ' 次');
+
+        if (window.SosAch) {
+          const total = window.SosAch.bump('draw');
+          if (total >= 10) window.SosAch.unlock('draw10');
+        }
       }
     }, 70);
   });

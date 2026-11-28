@@ -86,6 +86,23 @@
 
     <div class="status" id="adminMsg" role="status"></div>
     <div id="adminList" class="adminList"></div>
+
+    <div class="panel" style="margin-top:26px">
+      <h3>团长公告</h3>
+      <p>发布后，正在浏览的访客会在 45 秒内看到顶部公告条。停用后立即从访客页面消失。</p>
+      <form class="form" id="annForm" novalidate>
+        <div class="row">
+          <label for="annBody">公告内容（200 字以内）</label>
+          <textarea id="annBody" maxlength="200" placeholder="例如：本周六晚 8 点，天台集合。缺席者请自行想象后果。"></textarea>
+          <div class="err" id="annHint" style="color:var(--muted)">0 / 200</div>
+        </div>
+        <div class="formActions">
+          <button class="btn" type="submit" id="annBtn">发布公告</button>
+        </div>
+        <div class="status" id="annMsg" role="status"></div>
+      </form>
+      <div class="annList" id="annList"></div>
+    </div>
   </section>
 
 </main>
@@ -299,6 +316,132 @@
 
   if (SosBackend.currentUser()) showPanel(SosBackend.currentUser());
   else showLogin();
+})();
+
+/* ============================================================
+   团长公告管理
+   ============================================================ */
+(function () {
+  'use strict';
+  var form = document.getElementById('annForm');
+  if (!form) return;
+
+  var bodyEl = document.getElementById('annBody');
+  var hintEl = document.getElementById('annHint');
+  var msgEl = document.getElementById('annMsg');
+  var btn = document.getElementById('annBtn');
+  var listEl = document.getElementById('annList');
+  var rows = [];
+
+  if (!window.SosBackend || !SosBackend.configured) {
+    form.hidden = true;
+    return;
+  }
+
+  function msg(text, isError) {
+    msgEl.textContent = text || '';
+    msgEl.className = 'status' + (isError ? ' err' : '');
+  }
+
+  function fmt(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    var p = function (n) { return String(n).padStart(2, '0'); };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) +
+      ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function render() {
+    listEl.textContent = '';
+    if (!rows.length) {
+      var e = document.createElement('div');
+      e.className = 'empty';
+      e.textContent = '还没有发布过公告。';
+      listEl.appendChild(e);
+      return;
+    }
+    rows.forEach(function (r) {
+      var row = document.createElement('div');
+      row.className = 'annRow' + (r.active ? '' : ' off');
+
+      var body = document.createElement('div');
+      body.className = 'body';
+      body.textContent = r.body;
+
+      var meta = document.createElement('span');
+      meta.className = 'meta';
+      meta.textContent = fmt(r.created_at) + (r.active ? '' : ' · 已停用');
+
+      var toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'btn ghost';
+      toggle.style.cssText = 'padding:5px 14px;font-size:12px';
+      toggle.textContent = r.active ? '停用' : '启用';
+      toggle.addEventListener('click', function () {
+        SosBackend.setAnnouncementActive(r.id, !r.active)
+          .then(function () { msg(r.active ? '已停用。' : '已启用。'); return load(); })
+          .catch(function (err) { msg(err.message || String(err), true); });
+      });
+
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'btn ghost';
+      del.style.cssText = 'padding:5px 14px;font-size:12px';
+      del.textContent = '删除';
+      del.addEventListener('click', function () {
+        SosBackend.deleteAnnouncement(r.id)
+          .then(function () { msg('已删除。'); return load(); })
+          .catch(function (err) { msg(err.message || String(err), true); });
+      });
+
+      row.append(body, meta, toggle, del);
+      listEl.appendChild(row);
+    });
+  }
+
+  function load() {
+    return SosBackend.listAnnouncements().then(function (data) {
+      rows = Array.isArray(data) ? data : [];
+      render();
+    }).catch(function (err) {
+      msg(err.message || String(err), true);
+    });
+  }
+
+  bodyEl.addEventListener('input', function () {
+    hintEl.textContent = bodyEl.value.length + ' / 200';
+  });
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (btn.disabled) return;
+    var text = bodyEl.value.trim();
+    if (!text) { msg('公告内容不能为空。', true); bodyEl.focus(); return; }
+    btn.disabled = true;
+    msg('正在发布…');
+    SosBackend.createAnnouncement(text).then(function () {
+      bodyEl.value = '';
+      hintEl.textContent = '0 / 200';
+      msg('已发布，访客最多 45 秒内可见。');
+      return load();
+    }).catch(function (err) {
+      msg(err.message || String(err), true);
+    }).then(function () {
+      btn.disabled = false;
+    });
+  });
+
+  /* 登录后才拉取；用 MutationObserver 等面板出现 */
+  var panel = document.getElementById('panelBox');
+  if (panel) {
+    var timer = setInterval(function () {
+      if (!panel.hidden) {
+        clearInterval(timer);
+        load();
+      }
+    }, 800);
+  }
 })();
 </script>
 

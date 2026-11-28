@@ -93,6 +93,19 @@
       '&order=created_at.desc&limit=60');
   }
 
+  /* ---------------- 公告 ---------------- */
+
+  // 公开：只取最新一条 active 公告
+  function latestAnnouncement() {
+    return request('/rest/v1/announcements' +
+      '?select=id,body,created_at' +
+      '&active=eq.true' +
+      '&order=created_at.desc&limit=1'
+    ).then(function (rows) {
+      return Array.isArray(rows) && rows.length ? rows[0] : null;
+    });
+  }
+
   /* ---------------- 管理员 ---------------- */
 
   async function login(email, password) {
@@ -178,6 +191,49 @@
     } catch (e) { /* 本地已清除即可 */ }
   }
 
+  /* ---------------- 公告管理（仅管理员） ---------------- */
+
+  function listAnnouncements() {
+    return withAuth(function (token) {
+      return request('/rest/v1/announcements' +
+        '?select=id,body,active,created_at' +
+        '&order=created_at.desc&limit=50', { token: token });
+    });
+  }
+
+  function createAnnouncement(body) {
+    var text = String(body || '').trim().slice(0, 200);
+    if (!text) return Promise.reject(new Error('公告内容不能为空。'));
+    return withAuth(function (token) {
+      return request('/rest/v1/announcements', {
+        method: 'POST',
+        token: token,
+        headers: { 'Prefer': 'return=representation' },
+        body: { body: text, active: true }
+      });
+    });
+  }
+
+  function setAnnouncementActive(id, active) {
+    return withAuth(function (token) {
+      return request('/rest/v1/announcements?id=eq.' + encodeURIComponent(id), {
+        method: 'PATCH',
+        token: token,
+        headers: { 'Prefer': 'return=representation' },
+        body: { active: !!active }
+      });
+    });
+  }
+
+  function deleteAnnouncement(id) {
+    return withAuth(function (token) {
+      return request('/rest/v1/announcements?id=eq.' + encodeURIComponent(id), {
+        method: 'DELETE',
+        token: token
+      });
+    });
+  }
+
   function currentUser() {
     var s = readSession();
     return s ? s.email : null;
@@ -191,6 +247,11 @@
     logout: logout,
     listAll: listAll,
     setStatus: setStatus,
-    currentUser: currentUser
+    currentUser: currentUser,
+    latestAnnouncement: latestAnnouncement,
+    listAnnouncements: listAnnouncements,
+    createAnnouncement: createAnnouncement,
+    setAnnouncementActive: setAnnouncementActive,
+    deleteAnnouncement: deleteAnnouncement
   };
 })();

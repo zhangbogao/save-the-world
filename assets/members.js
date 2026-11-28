@@ -104,6 +104,31 @@
       body.appendChild(q);
     }
 
+    /* 团员证 */
+    if (window.SosCert) {
+      var actions = document.createElement('div');
+      actions.className = 'formActions';
+      actions.style.marginTop = '12px';
+      var certBtn = document.createElement('button');
+      certBtn.type = 'button';
+      certBtn.className = 'btn ghost';
+      certBtn.style.padding = '7px 18px';
+      certBtn.style.fontSize = '13px';
+      certBtn.textContent = '领取团员证';
+      certBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        window.SosCert.open({
+          name: row.name,
+          serial: serial,
+          identity: row.identity,
+          reason: row.reason,
+          date: row.created_at
+        });
+      });
+      actions.appendChild(certBtn);
+      body.appendChild(actions);
+    }
+
     card.append(ava, body);
     return card;
   }
@@ -148,6 +173,11 @@
 
   SosBackend.listApproved().then(function (rows) {
     render(Array.isArray(rows) ? rows : []);
+    /* 考据党：点开任意团员档案 */
+    listEl.addEventListener('click', function (e) {
+      if (e.target.closest('a,button')) return;
+      if (e.target.closest('.mcard') && window.SosAch) window.SosAch.unlock('friend');
+    });
   }).catch(function (err) {
     listEl.textContent = '';
     listEl.appendChild(emptyHint('名簿载入失败：' + (err.message || err) + '。请稍后刷新。'));
