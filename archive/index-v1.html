@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOS团 · 让世界变得更热闹的凉宫春日团</title>
+<style>
+  :root[data-theme="dark"]{
+    --bg1:#0b0e23; --bg2:#160f33;
+    --text:#eef1ff; --muted:#9aa3d4;
+    --card:rgba(255,255,255,.05);
+    --card-hover:rgba(255,255,255,.09);
+    --line:rgba(255,255,255,.1);
+    --yellow:#ffd400; --pink:#ff4d9d; --cyan:#35e0ff;
+  }
+  :root[data-theme="light"]{
+    --bg1:#fdf8ec; --bg2:#ffeef6;
+    --text:#22180a; --muted:#7a6a55;
+    --card:rgba(255,255,255,.8);
+    --card-hover:#ffffff;
+    --line:rgba(180,150,90,.25);
+    --yellow:#e0a800; --pink:#e83e8c; --cyan:#0aa6c9;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+    background:radial-gradient(circle at 50% 0%,var(--bg2),var(--bg1) 70%);
+    color:var(--text);line-height:1.8;overflow-x:hidden;
+    transition:background .6s ease,color .4s ease;
+    min-height:100vh;
+  }
+
+  /* ===== 星空（仅暗色） ===== */
+  .stars{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;opacity:1;transition:opacity .6s}
+  :root[data-theme="light"] .stars{opacity:0}
+  .stars::before,.stars::after{
+    content:"";position:absolute;inset:-50%;
+    background-image:
+      radial-gradient(2px 2px at 20% 30%, #fff, transparent),
+      radial-gradient(2px 2px at 70% 15%, var(--cyan), transparent),
+      radial-gradient(1.5px 1.5px at 45% 65%, #fff, transparent),
+      radial-gradient(2px 2px at 85% 70%, var(--pink), transparent),
+      radial-gradient(1.5px 1.5px at 12% 82%, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 60% 45%, var(--yellow), transparent),
+      radial-gradient(2px 2px at 33% 12%, #fff, transparent);
+    animation:twinkle 5s ease-in-out infinite alternate;
+  }
+  .stars::after{animation-delay:2.5s;opacity:.55;transform:rotate(180deg)}
+  @keyframes twinkle{from{opacity:.25}to{opacity:.85}}
+
+  /* ===== 点击星星 ===== */
+  .spark{
+    position:fixed;pointer-events:none;z-index:9999;
+    font-size:18px;user-select:none;
+    animation:sparkOut .9s ease-out forwards;
+  }
+  @keyframes sparkOut{
+    0%{opacity:1;transform:translate(0,0) scale(.4) rotate(0deg)}
+    100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.4) rotate(var(--rot))}
+  }
+
+  /* ===== 跑马灯 ===== */
+  .ticker{
+    position:relative;z-index:3;
+    background:linear-gradient(90deg,var(--pink),var(--yellow));
+    color:#221800;font-weight:800;font-size:14px;
+    letter-spacing:1px;overflow:hidden;white-space:nowrap;padding:9px 0;
+  }
+  .ticker span{display:inline-block;padding-left:100%;animation:scroll 22s linear infinite}
+  @keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+
+  .wrap{position:relative;z-index:2;max-width:960px;margin:0 auto;padding:0 22px}
+
+  /* 主题按钮 */
+  .themeBtn{
+    position:fixed;top:52px;right:18px;z-index:50;
+    width:44px;height:44px;border-radius:50%;
+    border:1px solid var(--line);background:var(--card);
+    color:var(--text);font-size:19px;cursor:pointer;
+    backdrop-filter:blur(8px);transition:transform .25s,background .25s;
+  }
+  .themeBtn:hover{transform:rotate(20deg) scale(1.08);background:var(--card-hover)}
+
+  /* ===== 主视觉 ===== */
+  .hero{text-align:center;padding:70px 0 46px}
+  .logo{
+    display:inline-block;position:relative;
+    font-size:clamp(64px,15vw,132px);font-weight:900;letter-spacing:6px;
+    color:var(--yellow);
+    text-shadow:0 0 26px rgba(255,212,0,.55),0 0 60px rgba(255,77,157,.35);
+    animation:glow 3s ease-in-out infinite alternate;
+  }
+  @keyframes glow{from{text-shadow:0 0 18px rgba(255,212,0,.45)}to{text-shadow:0 0 42px rgba(255,212,0,.9),0 0 80px rgba(255,77,157,.5)}}
+  .logo .star{
+    position:absolute;top:-14px;right:-30px;width:34px;height:34px;background:var(--pink);
+    clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);
+    animation:spin 8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .fullname{margin-top:6px;font-size:clamp(15px,2.6vw,21px);font-weight:700;color:var(--text);letter-spacing:2px}
+  .fullname small{display:block;font-size:13px;font-weight:500;color:var(--muted);letter-spacing:1px;margin-top:4px}
+
+  /* 打字机台词 */
+  .typer{
+    margin:28px auto 0;max-width:640px;min-height:96px;
+    font-size:16.5px;color:var(--text);
+    border-left:3px solid var(--yellow);border-right:3px solid var(--pink);
+    border-radius:10px;padding:16px 22px;
+    background:var(--card);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .typer .cursor{display:inline-block;width:2px;height:1.1em;background:var(--yellow);
+    margin-left:2px;vertical-align:-3px;animation:blink .8s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+
+  /* ===== 区块 ===== */
+  section{margin-bottom:56px}
+  h2{font-size:20px;font-weight:800;letter-spacing:3px;margin-bottom:22px;display:flex;align-items:center;gap:12px;color:var(--text)}
+  h2::before{content:"";width:8px;height:26px;border-radius:3px;background:linear-gradient(180deg,var(--yellow),var(--pink))}
+  h2 em{font-style:normal;font-size:12px;color:var(--muted);font-weight:500;letter-spacing:1px}
+
+  /* 抽签 */
+  .draw{
+    text-align:center;background:var(--card);border:1px solid var(--line);
+    border-radius:18px;padding:30px 24px;
+  }
+  .draw .result{
+    min-height:70px;display:flex;align-items:center;justify-content:center;
+    font-size:17px;font-weight:700;color:var(--yellow);
+    padding:10px;transition:transform .3s,opacity .3s;
+  }
+  .draw .result.pop{animation:pop .45s ease}
+  @keyframes pop{0%{transform:scale(.85);opacity:0}60%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+  .draw .hint{font-size:13px;color:var(--muted);margin-top:6px}
+
+  /* 团员 */
+  .members{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:16px}
+  .member{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:20px 18px;text-align:center;cursor:pointer;
+    transition:transform .25s,border-color .25s,background .25s;
+  }
+  .member:hover{transform:translateY(-6px);background:var(--card-hover);border-color:rgba(255,212,0,.45)}
+  .ava{width:62px;height:62px;border-radius:50%;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;color:#20160a}
+  .m1 .ava{background:linear-gradient(135deg,#ffe45c,#ffb800)}
+  .m2 .ava{background:linear-gradient(135deg,#b8c6ff,#7b8cff);color:#12163a}
+  .m3 .ava{background:linear-gradient(135deg,#ffb3d1,#ff6fa8);color:#42101f}
+  .m4 .ava{background:linear-gradient(135deg,#a8f0e8,#4ed6c4);color:#08322e}
+  .m5 .ava{background:linear-gradient(135deg,#d5d8e4,#9aa2b8);color:#22262f}
+  .member b{display:block;font-size:16px;color:var(--text);margin-bottom:3px}
+  .member .role{font-size:12.5px;color:var(--yellow);font-weight:700;letter-spacing:1px}
+  .member .more{
+    max-height:0;overflow:hidden;transition:max-height .4s ease,margin .4s ease;
+    font-size:12.5px;color:var(--muted);line-height:1.7;text-align:left;
+  }
+  .member.open .more{max-height:220px;margin-top:10px}
+  .member .tap{font-size:11.5px;color:var(--muted);opacity:.7;margin-top:6px}
+  .member.open .tap{display:none}
+
+  /* 活动 */
+  .acts{display:grid;gap:12px}
+  .act{display:flex;gap:16px;align-items:flex-start;background:var(--card);border-left:3px solid var(--cyan);border-radius:10px;padding:15px 18px}
+  .act .no{font-size:13px;font-weight:900;color:var(--cyan);min-width:34px;letter-spacing:1px}
+  .act b{color:var(--text);font-size:15.5px}
+  .act p{color:var(--muted);font-size:13.5px;margin-top:2px}
+
+  /* 入团申请 */
+  .join{background:var(--card);border:1px dashed rgba(255,212,0,.45);border-radius:18px;padding:30px 24px;text-align:center}
+  .join h3{font-size:21px;font-weight:900;color:var(--yellow);letter-spacing:2px}
+  .join > p{color:var(--muted);font-size:14px;margin:8px auto 20px;max-width:520px}
+  .form{display:grid;gap:12px;max-width:420px;margin:0 auto;text-align:left}
+  .form label{font-size:13px;color:var(--muted);font-weight:700;letter-spacing:1px}
+  .form input,.form select,.form textarea{
+    width:100%;padding:11px 14px;border-radius:10px;
+    border:1px solid var(--line);background:rgba(127,127,127,.12);
+    color:var(--text);font-size:14.5px;font-family:inherit;outline:none;
+    transition:border-color .2s;
+  }
+  .form input:focus,.form select:focus,.form textarea:focus{border-color:var(--yellow)}
+  .form textarea{resize:vertical;min-height:72px}
+  .form select option{background:#1a1a2e;color:#fff}
+  :root[data-theme="light"] .form select option{background:#fff;color:#22180a}
+
+  .btn{
+    display:inline-block;cursor:pointer;border:0;
+    padding:13px 40px;border-radius:999px;
+    background:linear-gradient(90deg,var(--yellow),var(--pink));
+    color:#241800;font-weight:900;font-size:16px;letter-spacing:2px;
+    transition:transform .2s,box-shadow .2s;
+    box-shadow:0 8px 26px rgba(255,77,157,.32);
+  }
+  .btn:hover{transform:translateY(-3px) scale(1.03);box-shadow:0 12px 34px rgba(255,212,0,.45)}
+  .btn:disabled{opacity:.6;cursor:default;transform:none}
+
+  .roster{margin-top:22px;text-align:left}
+  .roster .count{
+    text-align:center;font-size:14px;color:var(--yellow);font-weight:800;
+    letter-spacing:1px;margin-bottom:12px;
+  }
+  .applicant{
+    display:flex;gap:10px;align-items:baseline;
+    font-size:13.5px;color:var(--muted);
+    padding:8px 12px;border-radius:8px;background:rgba(127,127,127,.08);
+    margin-bottom:6px;animation:pop .4s ease;
+  }
+  .applicant b{color:var(--text)}
+  .applicant .id{color:var(--cyan);font-size:12px;font-weight:700;white-space:nowrap}
+  .localNote{margin-top:14px;font-size:11.5px;color:var(--muted);opacity:.75;text-align:center}
+
+  /* 页脚 */
+  footer{position:relative;z-index:2;text-align:center;padding:40px 22px 50px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+  footer .badge{display:inline-block;margin-bottom:14px;font-size:11.5px;letter-spacing:2px;font-weight:700;color:#0b0e23;background:var(--cyan);padding:4px 14px;border-radius:4px}
+  .counter{
+    display:inline-block;margin:10px 0 8px;
+    font-family:ui-monospace,Consolas,monospace;font-size:19px;letter-spacing:4px;font-weight:700;
+    color:var(--cyan);background:rgba(53,224,255,.1);border:1px solid rgba(53,224,255,.3);
+    border-radius:6px;padding:6px 16px;
+  }
+  @media(max-width:640px){
+    .hero{padding:46px 0 34px}
+    .logo .star{width:24px;height:24px;right:-18px;top:-8px}
+    .members{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+    .themeBtn{top:48px;right:12px;width:40px;height:40px}
+  }
+</style>
+</head>
+<body>
+
+<div class="stars"></div>
+<button class="themeBtn" id="themeBtn" title="切换日间/夜间">🌙</button>
+
+<div class="ticker">
+  <span>★ SOS团 招募中 ★ 对普通人类没有兴趣 ★ 外星人·未来人·异世界人·超能力者 速来报到 ★ 一起让世界变得更热闹吧 ★</span>
+</div>
+
+<div class="wrap">
+
+  <header class="hero">
+    <div class="logo">SOS<span class="star"></span></div>
+    <div class="fullname">
+      让世界变得更热闹的凉宫春日团
+      <small>Sekai wo Ooini Moriageru tame no Suzumiya Haruhi no Dan</small>
+    </div>
+    <div class="typer">
+      <span><span id="typeText"></span><span class="cursor"></span></span>
+    </div>
+  </header>
+
+  <section>
+    <h2>今日不可思议 <em>FORTUNE</em></h2>
+    <div class="draw">
+      <div class="result" id="drawResult">点击下方按钮，抽取今天发生在你身边的不可思议事件</div>
+      <button class="btn" id="drawBtn">抽取事件</button>
+      <div class="hint">每次抽取结果不同，共 <span id="poolCount">0</span> 种可能</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>团员名簿 <em>MEMBERS · 点击展开</em></h2>
+    <div class="members">
+      <div class="member m1" data-detail="SOS团的创立者与绝对中心。行动力惊人，想到就做，从不考虑可行性。据说她的愿望能够改变世界——但这只是据说。">
+        <div class="ava">春</div><b>凉宫春日</b><div class="role">团长</div>
+        <div class="more"></div><div class="tap">点击查看</div>
+      </div>
+      <div class="member m2" data-detail="文艺部唯一的部员，总在角落里安静看书。极少主动开口，但每次开口都精准得可怕。对电脑的操作熟练得不像普通高中生。">
+        <div class="ava">有</div><b>长门有希</b><div class="role">文艺部长</div>
+        <div class="more"></div><div class="tap">点击查看</div>
+      </div>
+      <div class="member m3" data-detail="SOS团的吉祥物与专属宣传担当。性格温柔腼腆，是团里唯一会认真道歉的人。常被团长强迫换上各种服装。">
+        <div class="ava">实</div><b>朝比奈实玖瑠</b><div class="role">宣传担当</div>
+        <div class="more"></div><div class="tap">点击查看</div>
+      </div>
+      <div class="member m4" data-detail="转学生，自称「超能力者」。永远带着温和的微笑，说话滴水不漏，是团里最会打圆场的人。与团长之间似乎有某种默契。">
+        <div class="ava">一</div><b>古泉一树</b><div class="role">副团长</div>
+        <div class="more"></div><div class="tap">点击查看</div>
+      </div>
+      <div class="member m5" data-detail="普通高中生，SOS团唯一的常识人。负责吐槽、跑腿与被使唤。虽然嘴上抱怨，但每次活动都没有缺席。">
+        <div class="ava">虚</div><b>阿虚</b><div class="role">杂务</div>
+        <div class="more"></div><div class="tap">点击查看</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>活动记录 <em>ACTIVITIES</em></h2>
+    <div class="acts">
+      <div class="act"><span class="no">01</span><div><b>校园不可思议调查</b><p>七不思议、旧校舍、深夜的图书馆——只要有传闻，SOS团就出发。</p></div></div>
+      <div class="act"><span class="no">02</span><div><b>夏季合宿</b><p>海边、泳池、烟火，以及被强制参加的团内会议。</p></div></div>
+      <div class="act"><span class="no">03</span><div><b>文化祭电影拍摄</b><p>自主制作的传世名作《朝比奈实玖瑠的冒险》系列。</p></div></div>
+      <div class="act"><span class="no">04</span><div><b>圣诞派对</b><p>一年一次的正式活动，出席率百分之百。</p></div></div>
+      <div class="act"><span class="no">05</span><div><b>网页制作</b><p>就是你现在看的这一页。团长亲自督战。</p></div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="join">
+      <h3>入团申请</h3>
+      <p>不需要特长，不需要履历。唯一的要求是——<b style="color:var(--yellow)">你不能是个无聊的人。</b></p>
+      <div class="form">
+        <div>
+          <label for="fName">你的名字</label>
+          <input id="fName" type="text" placeholder="例如：阿虚" maxlength="20">
+        </div>
+        <div>
+          <label for="fIdentity">你的真实身份</label>
+          <select id="fIdentity">
+            <option value="普通人类">普通人类</option>
+            <option value="外星人">外星人</option>
+            <option value="未来人">未来人</option>
+            <option value="超能力者">超能力者</option>
+            <option value="异世界人">异世界人</option>
+          </select>
+        </div>
+        <div>
+          <label for="fReason">入团理由</label>
+          <textarea id="fReason" placeholder="为什么想加入 SOS 团？" maxlength="120"></textarea>
+        </div>
+        <button class="btn" id="joinBtn" style="width:100%">提交申请</button>
+      </div>
+
+      <div class="roster">
+        <div class="count" id="count">已收到 0 份入团申请</div>
+        <div id="list"></div>
+        <div class="localNote">※ 申请数据保存在你自己的浏览器本地，不会上传到任何服务器</div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  <div class="badge">SOS BRIGADE · OFFICIAL FAN PAGE</div>
+  <div class="counter" id="visits">00000000</div>
+  <div>你的访问次数（保存在本地浏览器）</div>
+  <div style="margin-top:14px">最后更新：2026-11-28 · 最佳浏览环境：有好奇心的浏览器</div>
+  <div style="margin-top:12px;opacity:.7">本页为同人致敬作品，与《凉宫春日的忧郁》官方及版权方无关联。</div>
+</footer>
+
+<script>
+/* ========== 1. 主题切换 ========== */
+(function () {
+  const root = document.documentElement, btn = document.getElementById('themeBtn');
+  const saved = localStorage.getItem('sos-theme');
+  if (saved) { root.dataset.theme = saved; }
+  const sync = () => {
+    btn.textContent = root.dataset.theme === 'dark' ? '🌙' : '☀️';
+  };
+  sync();
+  btn.addEventListener('click', () => {
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('sos-theme', root.dataset.theme);
+    sync();
+  });
+})();
+
+/* ========== 2. 点击炸星星 ========== */
+(function () {
+  const glyphs = ['★', '✦', '✧', '☆', '✩', '✪'];
+  const colors = ['#ffd400', '#ff4d9d', '#35e0ff', '#ffffff'];
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('input,textarea,select,button')) return;
+    for (let i = 0; i < 6; i++) {
+      const s = document.createElement('span');
+      s.className = 'spark';
+      s.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
+      s.style.color = colors[Math.floor(Math.random() * colors.length)];
+      s.style.left = e.clientX + 'px';
+      s.style.top = e.clientY + 'px';
+      const ang = Math.random() * Math.PI * 2;
+      const dist = 40 + Math.random() * 70;
+      s.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
+      s.style.setProperty('--dy', Math.sin(ang) * dist + 'px');
+      s.style.setProperty('--rot', (Math.random() * 720 - 360) + 'deg');
+      document.body.appendChild(s);
+      setTimeout(() => s.remove(), 950);
+    }
+  });
+})();
+
+/* ========== 3. 打字机台词 ========== */
+(function () {
+  const lines = [
+    '我对普通的人类没有兴趣。',
+    '你们之中要是有外星人、未来人、异世界来的人、超能力者，就尽管来找我吧！',
+    '以上。',
+    '这个世界太无趣了——所以，由我来让它变得热闹。',
+    'SOS团，现在开始招募团员。'
+  ];
+  const el = document.getElementById('typeText');
+  let li = 0, ci = 0, deleting = false;
+
+  function tick() {
+    const line = lines[li];
+    if (!deleting) {
+      ci++;
+      el.textContent = line.slice(0, ci);
+      if (ci >= line.length) {
+        deleting = true;
+        return setTimeout(tick, 1800);
+      }
+      setTimeout(tick, 90);
+    } else {
+      ci -= 2;
+      el.textContent = line.slice(0, Math.max(ci, 0));
+      if (ci <= 0) {
+        deleting = false;
+        li = (li + 1) % lines.length;
+        ci = 0;
+        return setTimeout(tick, 500);
+      }
+      setTimeout(tick, 28);
+    }
+  }
+  tick();
+})();
+
+/* ========== 4. 今日不可思议抽签 ========== */
+(function () {
+  const pool = [
+    '今天的数学老师，第三节课突然讲起了哲学。',
+    '图书馆的某本书，每次翻开都在不同的页码。',
+    '自动贩卖机在你投币前就掉出了一罐咖啡。',
+    '走廊尽头的那扇门，昨天明明不存在。',
+    '你连续三次在同一个路口遇到同一只黑猫。',
+    '手机在没有信号的地下室，收到了一条来自未来的短信。',
+    '教室里多了一张课桌，但没有人能说出它是谁坐的。',
+    '时钟在下午 5 点 44 分突然倒走了三秒。',
+    '同桌说昨晚梦到了你今天会穿的衣服——完全一致。',
+    '天台的门锁着，但门缝里飘出了樱花。',
+    '你的影子比你先转身。',
+    '食堂阿姨今天多给了一勺，且没有收钱。',
+    '耳机里放着歌，但摘下耳机歌声还在。',
+    '收到一封没有寄件人的信，里面只有一句「欢迎加入」。',
+    '学校的钟声多响了一声，没有人注意到。'
+  ];
+  const btn = document.getElementById('drawBtn');
+  const out = document.getElementById('drawResult');
+  document.getElementById('poolCount').textContent = pool.length;
+
+  btn.addEventListener('click', () => {
+    btn.disabled = true;
+    out.classList.remove('pop');
+    let n = 0;
+    const timer = setInterval(() => {
+      out.textContent = pool[Math.floor(Math.random() * pool.length)];
+      out.classList.remove('pop');
+      void out.offsetWidth;
+      out.classList.add('pop');
+      if (++n > 8) {
+        clearInterval(timer);
+        out.textContent = '★ ' + pool[Math.floor(Math.random() * pool.length)];
+        out.classList.remove('pop');
+        void out.offsetWidth;
+        out.classList.add('pop');
+        btn.disabled = false;
+      }
+    }, 70);
+  });
+})();
+
+/* ========== 5. 团员卡片展开 ========== */
+document.querySelectorAll('.member').forEach((card) => {
+  card.querySelector('.more').textContent = card.dataset.detail || '';
+  card.addEventListener('click', () => card.classList.toggle('open'));
+});
+
+/* ========== 6. 入团申请（存本地） ========== */
+(function () {
+  const KEY = 'sos-applicants';
+  const btn = document.getElementById('joinBtn');
+  const nameEl = document.getElementById('fName');
+  const idEl = document.getElementById('fIdentity');
+  const reasonEl = document.getElementById('fReason');
+  const listEl = document.getElementById('list');
+  const countEl = document.getElementById('count');
+
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; }
+  }
+  function save(list) { localStorage.setItem(KEY, JSON.stringify(list)); }
+
+  function render() {
+    const list = load();
+    countEl.textContent = `已收到 ${list.length} 份入团申请`;
+    listEl.innerHTML = '';
+    [...list].reverse().slice(0, 8).forEach((a) => {
+      const div = document.createElement('div');
+      div.className = 'applicant';
+      const id = document.createElement('span');
+      id.className = 'id';
+      id.textContent = 'No.' + String(a.no).padStart(2, '0');
+      const b = document.createElement('b');
+      b.textContent = a.name;
+      const span = document.createElement('span');
+      span.textContent = `（${a.identity}）${a.reason ? ' — ' + a.reason : ''}`;
+      div.append(id, b, span);
+      listEl.appendChild(div);
+    });
+  }
+
+  btn.addEventListener('click', () => {
+    const name = nameEl.value.trim();
+    if (!name) {
+      nameEl.focus();
+      nameEl.style.borderColor = '#ff4d9d';
+      setTimeout(() => (nameEl.style.borderColor = ''), 1200);
+      return;
+    }
+    const list = load();
+    list.push({
+      no: list.length + 1,
+      name,
+      identity: idEl.value,
+      reason: reasonEl.value.trim(),
+      at: new Date().toISOString()
+    });
+    save(list);
+    nameEl.value = ''; reasonEl.value = '';
+    render();
+    btn.textContent = '已受理 ✓';
+    setTimeout(() => (btn.textContent = '提交申请'), 1600);
+  });
+
+  render();
+})();
+
+/* ========== 7. 本机访问计数 ========== */
+(function () {
+  const KEY = 'sos-visits';
+  let n = parseInt(localStorage.getItem(KEY) || '0', 10) + 1;
+  localStorage.setItem(KEY, String(n));
+  document.getElementById('visits').textContent = String(n).padStart(8, '0');
+})();
+</script>
+
+</body>
+</html>

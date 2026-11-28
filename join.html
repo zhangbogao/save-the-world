@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>入团申请 · SOS团</title>
+<meta name="description" content="向 SOS 团提交入团申请：填写名字、真实身份与入团理由，数据仅保存在你自己的浏览器。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230b0e23'/%3E%3Ctext x='50' y='72' font-size='58' text-anchor='middle' fill='%23ffd400'%3E%E2%98%85%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/common.js" defer></script>
+<script src="assets/join.js" defer></script>
+</head>
+<body>
+
+<div class="stars"></div>
+
+<header class="topbar">
+  <div class="inner">
+    <a class="brand" href="index.html">SOS<small>凉宫春日团</small></a>
+    <nav class="nav" aria-label="主导航">
+      <a href="index.html">首页</a>
+      <a href="members.html">团员名簿</a>
+      <a href="activities.html">活动记录</a>
+      <a href="join.html">入团申请</a>
+    </nav>
+    <button class="themeBtn" data-theme-toggle title="切换日间/夜间">🌙</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <header class="pageHead">
+    <h1>入团申请 <em>JOIN US</em></h1>
+    <p>不需要特长，不需要履历。唯一的要求是——你不能是个无聊的人。</p>
+  </header>
+
+  <section>
+    <div class="panel">
+      <h3>申请表</h3>
+      <p>填写后点击提交，申请会立刻出现在下方名簿中。数据只写进你这台设备的 localStorage，不会上传到任何服务器。</p>
+
+      <form class="form" id="joinForm" novalidate>
+        <div class="row">
+          <label for="fName">你的名字（必填，20 字以内）</label>
+          <input id="fName" name="name" type="text" placeholder="例如：阿虚" maxlength="20" autocomplete="off" required>
+          <div class="err" id="nameErr" role="alert"></div>
+        </div>
+
+        <div class="row">
+          <label for="fIdentity">你的真实身份</label>
+          <select id="fIdentity" name="identity">
+            <option value="普通人类">普通人类</option>
+            <option value="外星人">外星人</option>
+            <option value="未来人">未来人</option>
+            <option value="超能力者">超能力者</option>
+            <option value="异世界人">异世界人</option>
+          </select>
+        </div>
+
+        <div class="row">
+          <label for="fReason">入团理由（可选，120 字以内）</label>
+          <textarea id="fReason" name="reason" placeholder="为什么想加入 SOS 团？" maxlength="120"></textarea>
+          <div class="err" id="reasonHint" style="color:var(--muted)">0 / 120</div>
+        </div>
+
+        <div class="formActions">
+          <button class="btn" type="submit" id="joinBtn">提交申请</button>
+          <button class="btn ghost" type="button" id="exportBtn">导出 JSON</button>
+        </div>
+      </form>
+
+      <div class="roster">
+        <div class="count" id="count">已收到 0 份入团申请</div>
+        <div id="list"></div>
+        <div class="localNote">※ 申请数据保存在你自己的浏览器本地，不会上传到任何服务器。</div>
+        <div class="formActions" style="margin-top:14px">
+          <button class="btn ghost" type="button" id="clearBtn">清空本机申请记录</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="badge">SOS BRIGADE · OFFICIAL FAN PAGE</div>
+  <div class="counter" data-visits>00000000</div>
+  <div>你的访问次数（保存在本地浏览器）</div>
+  <nav aria-label="页脚导航">
+    <a href="index.html">首页</a>
+    <a href="members.html">团员名簿</a>
+    <a href="activities.html">活动记录</a>
+    <a href="join.html">入团申请</a>
+  </nav>
+  <div>最后更新：2026-11-28 · 最佳浏览环境：有好奇心的浏览器</div>
+  <div style="margin-top:12px;opacity:.7">本页为同人致敬作品，与《凉宫春日的忧郁》官方及版权方无关联。</div>
+</footer>
+
+</body>
+</html>
