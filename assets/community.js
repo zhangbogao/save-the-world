@@ -72,17 +72,23 @@
   function publish() {
     var body = bodyEl.value.trim();
     var me = getMember();
+    var leader = isLeader();
     var nick = nickEl.value.trim();
 
     setStatus('');
     if (!body) { setStatus('内容不能为空。', true); bodyEl.focus(); return; }
-    if (!me && !nick) { setStatus('请先填一个昵称，或登录团员身份。', true); nickEl.focus(); return; }
+    if (!leader && !me && !nick) { setStatus('请先填一个昵称，或登录。', true); nickEl.focus(); return; }
 
     sendBtn.disabled = true;
     sendBtn.textContent = '发布中…';
 
-    SosBackend.createPost(me ? '' : nick, body, me ? me.code : null).then(function () {
-      if (!me) setNick(nick);
+    var task;
+    if (leader) task = SosBackend.createPostAsLeader(body);
+    else if (me) task = SosBackend.createPost('', body, me.code);
+    else task = SosBackend.createPost(nick, body, null);
+
+    task.then(function () {
+      if (!leader && !me) setNick(nick);
       bodyEl.value = '';
       countEl.textContent = '0 / 500';
       setStatus('已发布。');
@@ -150,7 +156,8 @@
     var who = el('div', 'postWho');
     var nameRow = el('div', 'postNameRow');
     nameRow.appendChild(el('b', null, p.nick));
-    if (p.member_id) nameRow.appendChild(el('span', 'memberTag', '✓ 团员'));
+    if (p.by_leader) nameRow.appendChild(el('span', 'memberTag leaderTag', '👑 团长'));
+    else if (p.member_id) nameRow.appendChild(el('span', 'memberTag', '✓ 团员'));
     who.appendChild(nameRow);
     who.appendChild(el('span', 'postTime', fmt(p.created_at)));
     head.append(ava, who);
@@ -228,7 +235,8 @@
           var item = el('div', 'cmtItem');
           var head = el('div', 'cmtHead');
           head.appendChild(el('b', null, c.nick));
-          if (c.member_id) head.appendChild(el('span', 'memberTag', '✓ 团员'));
+          if (c.by_leader) head.appendChild(el('span', 'memberTag leaderTag', '👑 团长'));
+          else if (c.member_id) head.appendChild(el('span', 'memberTag', '✓ 团员'));
           head.appendChild(el('span', 'cmtTime', fmt(c.created_at)));
           if (isLeader()) {
             head.appendChild(leaderDeleteBtn(function () {
@@ -257,7 +265,11 @@
       nickInput.placeholder = '昵称';
 
       var me = getMember();
-      if (me) {
+      var leader = isLeader();
+      if (leader) {
+        nickInput.hidden = true;
+        nickInput.value = '团长';
+      } else if (me) {
         nickInput.hidden = true;
         nickInput.value = me.name;
       } else {
@@ -271,15 +283,22 @@
       function submit() {
         var body = input.value.trim();
         var me2 = getMember();
-        var nick = me2 ? '' : nickInput.value.trim();
+        var leader2 = isLeader();
+        var nick = (me2 || leader2) ? '' : nickInput.value.trim();
         msg.textContent = '';
         if (!body) { msg.textContent = '评论不能为空。'; return; }
-        if (!me2 && !nick) { msg.textContent = '请填昵称。'; return; }
+        if (!me2 && !leader2 && !nick) { msg.textContent = '请填昵称。'; return; }
 
         btn.disabled = true;
         btn.textContent = '发送中…';
-        SosBackend.createComment(postId, nick, body, me2 ? me2.code : null).then(function () {
-          if (!me2) setNick(nick);
+
+        var task;
+        if (leader2) task = SosBackend.createCommentAsLeader(postId, body);
+        else if (me2) task = SosBackend.createComment(postId, '', body, me2.code);
+        else task = SosBackend.createComment(postId, nick, body, null);
+
+        task.then(function () {
+          if (!me2 && !leader2) setNick(nick);
           input.value = '';
           loadComments(postId, box);
           var p = null;

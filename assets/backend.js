@@ -160,6 +160,17 @@
     });
   }
 
+  // 团长发帖：带上登录令牌，服务端据此识别团长身份
+  function createPostAsLeader(body) {
+    return withAuth(function (token) {
+      return request('/rest/v1/rpc/create_post', {
+        method: 'POST',
+        token: token,
+        body: { p_nick: '', p_body: String(body || '').trim(), p_code: null }
+      });
+    });
+  }
+
   function createComment(postId, nick, body, code) {
     return request('/rest/v1/rpc/create_comment', {
       method: 'POST',
@@ -169,6 +180,17 @@
         p_body: String(body || '').trim(),
         p_code: code ? String(code).trim() : null
       }
+    });
+  }
+
+  // 团长评论：同上
+  function createCommentAsLeader(postId, body) {
+    return withAuth(function (token) {
+      return request('/rest/v1/rpc/create_comment', {
+        method: 'POST',
+        token: token,
+        body: { p_post_id: postId, p_nick: '', p_body: String(body || '').trim(), p_code: null }
+      });
     });
   }
 
@@ -487,7 +509,9 @@
     getFeed: getFeed,
     getComments: getComments,
     createPost: createPost,
+    createPostAsLeader: createPostAsLeader,
     createComment: createComment,
+    createCommentAsLeader: createCommentAsLeader,
     toggleLike: toggleLike,
     listAllPosts: listAllPosts,
     deletePost: deletePost,

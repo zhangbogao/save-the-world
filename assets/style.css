@@ -650,6 +650,11 @@ footer nav a:hover{color:var(--text);border-bottom-color:var(--line)}
   .leaderPanel{width:calc(100vw - 24px)}
 }
 
+.memberTag.leaderTag{
+  background:linear-gradient(90deg,#ff4d9d,#ffd400);
+  color:#0b0e23;
+}
+
 /* ===== 团长内嵌审核 ===== */
 .reviewBar{
   display:flex;align-items:center;gap:10px;flex-wrap:wrap;
