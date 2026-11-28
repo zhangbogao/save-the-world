@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>团长后台 · SOS团</title>
+<meta name="description" content="SOS团入团申请审核后台：登录后可查看待审申请并通过或驳回。">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230b0e23'/%3E%3Ctext x='50' y='72' font-size='58' text-anchor='middle' fill='%23ffd400'%3E%E2%98%85%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/config.js"></script>
+<script src="assets/backend.js"></script>
+<script src="assets/common.js" defer></script>
+</head>
+<body>
+
+<div class="stars"></div>
+
+<header class="topbar">
+  <div class="inner">
+    <a class="brand" href="index.html">SOS<small>凉宫春日团</small></a>
+    <nav class="nav" aria-label="主导航">
+      <a href="index.html">首页</a>
+      <a href="members.html">团员名簿</a>
+      <a href="activities.html">活动记录</a>
+      <a href="join.html">入团申请</a>
+    </nav>
+    <button class="themeBtn" data-theme-toggle title="切换日间/夜间">🌙</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <header class="pageHead">
+    <h1>团长后台 <em>ADMIN</em></h1>
+    <p>只有 <code>admins</code> 名单里的邮箱登录后才看得到待审申请。审批结果会立刻影响 <a href="join.html" style="color:var(--yellow)">入团申请页</a> 的公开名簿。</p>
+  </header>
+
+  <section id="cfgNotice" hidden>
+    <div class="notice">
+      <b>尚未连接云端。</b>
+      <p>请先完成两步：① 在 Supabase 执行 <code>supabase/schema.sql</code>；② 把项目地址与 anon key 填入 <code>assets/config.js</code>。</p>
+      <p>详细步骤见仓库内 <code>docs/deploy-supabase.md</code>。在配置完成前，站点仍以本机 localStorage 模式运行，这里无法登录。</p>
+    </div>
+  </section>
+
+  <section id="loginBox" hidden>
+    <div class="panel" style="max-width:460px">
+      <h3>管理员登录</h3>
+      <p>使用在 Supabase 中创建、并已写入 <code>admins</code> 表的邮箱登录。</p>
+      <form class="form" id="loginForm" novalidate>
+        <div class="row">
+          <label for="aEmail">邮箱</label>
+          <input id="aEmail" type="email" autocomplete="username" placeholder="you@example.com" required>
+        </div>
+        <div class="row">
+          <label for="aPass">密码</label>
+          <input id="aPass" type="password" autocomplete="current-password" placeholder="••••••••" required>
+          <div class="err" id="loginErr" role="alert"></div>
+        </div>
+        <div class="formActions">
+          <button class="btn" type="submit" id="loginBtn">登录</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section id="panelBox" hidden>
+    <div class="adminBar">
+      <div>
+        <b id="whoami">—</b>
+        <span class="hint">已登录，仅你的账号可审批</span>
+      </div>
+      <div class="formActions" style="margin:0">
+        <button class="btn ghost" type="button" id="reloadBtn">刷新</button>
+        <button class="btn ghost" type="button" id="logoutBtn">退出登录</button>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tabBtn" type="button" data-filter="pending" aria-selected="true">待审 <span id="cntPending">0</span></button>
+      <button class="tabBtn" type="button" data-filter="approved" aria-selected="false">已通过 <span id="cntApproved">0</span></button>
+      <button class="tabBtn" type="button" data-filter="rejected" aria-selected="false">已驳回 <span id="cntRejected">0</span></button>
+      <button class="tabBtn" type="button" data-filter="all" aria-selected="false">全部 <span id="cntAll">0</span></button>
+    </div>
+
+    <div class="status" id="adminMsg" role="status"></div>
+    <div id="adminList" class="adminList"></div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="badge">SOS BRIGADE · OFFICIAL FAN PAGE</div>
+  <div class="counter" data-visits>00000000</div>
+  <div>你的访问次数（保存在本地浏览器）</div>
+  <nav aria-label="页脚导航">
+    <a href="index.html">首页</a>
+    <a href="members.html">团员名簿</a>
+    <a href="activities.html">活动记录</a>
+    <a href="join.html">入团申请</a>
+  </nav>
+  <div>最后更新：2026-11-28 · 最佳浏览环境：有好奇心的浏览器</div>
+  <div style="margin-top:12px;opacity:.7">本页为同人致敬作品，与《凉宫春日的忧郁》官方及版权方无关联。</div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+  var cfgNotice = document.getElementById('cfgNotice');
+  var loginBox  = document.getElementById('loginBox');
+  var panelBox  = document.getElementById('panelBox');
+  var loginForm = document.getElementById('loginForm');
+  var loginErr  = document.getElementById('loginErr');
+  var emailEl   = document.getElementById('aEmail');
+  var passEl    = document.getElementById('aPass');
+  var loginBtn  = document.getElementById('loginBtn');
+  var whoami    = document.getElementById('whoami');
+  var listEl    = document.getElementById('adminList');
+  var msgEl     = document.getElementById('adminMsg');
+  var rows = [];
+  var filter = 'pending';
+  var busy = false;
+
+  if (!window.SosBackend || !SosBackend.configured) {
+    cfgNotice.hidden = false;
+    loginBox.hidden = true;
+    panelBox.hidden = true;
+    return;
+  }
+
+  function setMsg(text, isError) {
+    msgEl.textContent = text || '';
+    msgEl.className = 'status' + (isError ? ' err' : '');
+  }
+
+  function fmt(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    var p = function (n) { return String(n).padStart(2, '0'); };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) +
+      ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  var LABEL = { pending: '待审', approved: '已通过', rejected: '已驳回' };
+
+  function renderCounts() {
+    var c = { pending: 0, approved: 0, rejected: 0, all: rows.length };
+    rows.forEach(function (r) { if (c[r.status] !== undefined) c[r.status]++; });
+    ['pending', 'approved', 'rejected'].forEach(function (k) {
+      document.getElementById('cnt' + k.charAt(0).toUpperCase() + k.slice(1)).textContent = c[k];
+    });
+    document.getElementById('cntAll').textContent = c.all;
+  }
+
+  function render() {
+    renderCounts();
+    var shown = filter === 'all' ? rows : rows.filter(function (r) { return r.status === filter; });
+    listEl.textContent = '';
+
+    if (!shown.length) {
+      var empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = filter === 'pending' ? '没有待审申请了。' : '这里还没有记录。';
+      listEl.appendChild(empty);
+      return;
+    }
+
+    shown.forEach(function (r) {
+      var card = document.createElement('article');
+      card.className = 'adminRow s-' + r.status;
+
+      var head = document.createElement('div');
+      head.className = 'adminHead';
+      var name = document.createElement('b');
+      name.textContent = r.name;
+      var badge = document.createElement('span');
+      badge.className = 'pill p-' + r.status;
+      badge.textContent = LABEL[r.status] || r.status;
+      var time = document.createElement('span');
+      time.className = 'hint';
+      time.textContent = fmt(r.created_at);
+      head.append(name, badge, time);
+
+      var meta = document.createElement('div');
+      meta.className = 'hint';
+      meta.textContent = '身份：' + r.identity + (r.reason ? ' ｜ 理由：' + r.reason : ' ｜ 未填写理由');
+
+      var actions = document.createElement('div');
+      actions.className = 'formActions';
+      actions.style.marginTop = '10px';
+
+      function mkBtn(text, status, cls) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn ' + (cls || 'ghost');
+        b.style.padding = '7px 18px';
+        b.style.fontSize = '13px';
+        b.textContent = text;
+        b.disabled = busy;
+        b.addEventListener('click', function () { act(r, status, text); });
+        return b;
+      }
+
+      if (r.status !== 'approved') actions.appendChild(mkBtn('通过', 'approved', ''));
+      if (r.status !== 'rejected') actions.appendChild(mkBtn(r.status === 'approved' ? '撤下' : '驳回', 'rejected'));
+
+      card.append(head, meta, actions);
+      listEl.appendChild(card);
+    });
+  }
+
+  function act(row, status, label) {
+    if (busy) return;
+    busy = true;
+    setMsg('正在' + (status === 'approved' ? '通过' : '驳回') + '「' + row.name + '」…');
+    SosBackend.setStatus(row.id, status).then(function () {
+      setMsg('已' + (status === 'approved' ? '通过' : '驳回') + '「' + row.name + '」。');
+      return load();
+    }).catch(function (e) {
+      setMsg(e.message || String(e), true);
+    }).then(function () {
+      busy = false;
+      render();
+    });
+  }
+
+  function load() {
+    return SosBackend.listAll().then(function (data) {
+      rows = Array.isArray(data) ? data : [];
+      // 待审优先，其余按时间倒序
+      rows.sort(function (a, b) {
+        if (a.status === 'pending' && b.status !== 'pending') return -1;
+        if (b.status === 'pending' && a.status !== 'pending') return 1;
+        return new Date(b.created_at) - new Date(a.created_at);
+      });
+      render();
+    }).catch(function (e) {
+      setMsg(e.message || String(e), true);
+    });
+  }
+
+  function showLogin() {
+    loginBox.hidden = false;
+    panelBox.hidden = true;
+    cfgNotice.hidden = true;
+  }
+
+  function showPanel(email) {
+    loginBox.hidden = true;
+    panelBox.hidden = false;
+    whoami.textContent = email || '已登录';
+    load();
+  }
+
+  loginForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    loginErr.textContent = '';
+    var email = emailEl.value.trim();
+    var pass = passEl.value;
+    if (!email || !pass) { loginErr.textContent = '请填写邮箱和密码。'; return; }
+    loginBtn.disabled = true;
+    loginBtn.textContent = '登录中…';
+    SosBackend.login(email, pass).then(function (s) {
+      passEl.value = '';
+      showPanel(s.email);
+    }).catch(function (err) {
+      loginErr.textContent = err.message || '登录失败。';
+    }).then(function () {
+      loginBtn.disabled = false;
+      loginBtn.textContent = '登录';
+    });
+  });
+
+  document.getElementById('logoutBtn').addEventListener('click', function () {
+    SosBackend.logout().then(function () {
+      rows = [];
+      listEl.textContent = '';
+      setMsg('');
+      showLogin();
+    });
+  });
+
+  document.getElementById('reloadBtn').addEventListener('click', function () {
+    setMsg('正在刷新…');
+    load().then(function () { setMsg('已刷新。'); });
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('.tabBtn'), function (btn) {
+    btn.addEventListener('click', function () {
+      filter = btn.dataset.filter;
+      Array.prototype.forEach.call(document.querySelectorAll('.tabBtn'), function (b) {
+        b.setAttribute('aria-selected', String(b === btn));
+      });
+      render();
+    });
+  });
+
+  if (SosBackend.currentUser()) showPanel(SosBackend.currentUser());
+  else showLogin();
+})();
+</script>
+
+</body>
+</html>

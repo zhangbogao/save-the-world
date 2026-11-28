@@ -11,7 +11,7 @@ const BASE = process.env.SOS_BASE || 'http://127.0.0.1:8788/';
 const OUT = process.env.SOS_SHOTS || path.resolve('shots');
 fs.mkdirSync(OUT, { recursive: true });
 
-const PAGES = ['index.html', 'members.html', 'activities.html', 'join.html'];
+const PAGES = ['index.html', 'members.html', 'activities.html', 'join.html', 'admin.html'];
 const VIEWPORTS = [
   { name: 'desktop', width: 1280, height: 900, dpr: 1 },
   { name: 'mobile', width: 390, height: 844, dpr: 2 }

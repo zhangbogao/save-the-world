@@ -188,6 +188,13 @@ async function testJoin(s) {
   check('入团页：无脚本异常', s.errors.length === 0, s.errors.join(' | '));
 }
 
+async function testAdminLocal(s) {
+  const notice = await s.eval("return !document.getElementById('cfgNotice').hidden");
+  const login = await s.eval("return !document.getElementById('loginBox').hidden");
+  check('后台页：未配置时提示接入云端', notice === true && login === false, 'notice=' + notice + ' login=' + login);
+  check('后台页：无脚本异常', s.errors.length === 0, s.errors.join(' | '));
+}
+
 /* ---------------- 主流程 ---------------- */
 
 (async () => {
@@ -209,6 +216,10 @@ async function testJoin(s) {
   const join = await openTab(BASE + 'join.html');
   await testJoin(join.session);
   await closeTab(join.targetId);
+
+  const admin = await openTab(BASE + 'admin.html');
+  await testAdminLocal(admin.session);
+  await closeTab(admin.targetId);
 
   const pad = (s, n) => s + ' '.repeat(Math.max(0, n - [...s].reduce((w, c) => w + (c.charCodeAt(0) > 255 ? 2 : 1), 0)));
   for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${pad(r.name, 34)} ${r.detail ?? ''}`);

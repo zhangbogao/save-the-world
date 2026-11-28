@@ -1,40 +1,38 @@
 /* ============================================================
-   SOS团 · 入团申请（纯前端，localStorage 持久化）
-   数据键：sos-applicants  →  [{ no, name, identity, reason, at }]
+   SOS团 · 入团申请
+   两种模式：
+     A. 本地模式（未配置 Supabase）：写 localStorage['sos-applicants']
+     B. 云端模式（已配置）：提交到 Supabase，公开名簿只显示 status=approved
    ============================================================ */
 (function () {
   'use strict';
 
-  var KEY = 'sos-applicants';
-  var MAX_LIST = 50;               // 最多保存条数，防止本地存储无限增长
-  var form      = document.getElementById('joinForm');
-  var nameEl    = document.getElementById('fName');
-  var idEl      = document.getElementById('fIdentity');
-  var reasonEl  = document.getElementById('fReason');
-  var nameErr   = document.getElementById('nameErr');
-  var reasonHint= document.getElementById('reasonHint');
-  var joinBtn   = document.getElementById('joinBtn');
-  var exportBtn = document.getElementById('exportBtn');
-  var clearBtn  = document.getElementById('clearBtn');
-  var listEl    = document.getElementById('list');
-  var countEl   = document.getElementById('count');
+  var KEY = 'sos-applicants';      // 本地模式存储键
+  var MAX_LIST = 50;
+  var MY_KEY = 'sos-my-apps';      // 云端模式：本机提交过的名字（防重名/自我提示）
+
+  var form       = document.getElementById('joinForm');
   if (!form) return;
 
-  var clearArmed = false;
-  var clearTimer = null;
+  var nameEl     = document.getElementById('fName');
+  var idEl       = document.getElementById('fIdentity');
+  var reasonEl   = document.getElementById('fReason');
+  var nameErr    = document.getElementById('nameErr');
+  var reasonHint = document.getElementById('reasonHint');
+  var joinBtn    = document.getElementById('joinBtn');
+  var exportBtn  = document.getElementById('exportBtn');
+  var clearBtn   = document.getElementById('clearBtn');
+  var listEl     = document.getElementById('list');
+  var countEl    = document.getElementById('count');
+  var statusEl   = document.getElementById('submitStatus');
+  var modeNote   = document.getElementById('modeNote');
+  var rosterNote = document.getElementById('rosterNote');
+  var localTools = document.getElementById('localTools');
+  var honeypot   = document.getElementById('fWebsite');
 
-  function load() {
-    try {
-      var raw = JSON.parse(localStorage.getItem(KEY) || '[]');
-      return Array.isArray(raw) ? raw : [];
-    } catch (e) { return []; }
-  }
+  var cloud = !!(window.SosBackend && window.SosBackend.configured);
 
-  function save(list) {
-    try { localStorage.setItem(KEY, JSON.stringify(list)); }
-    catch (e) { nameErr.textContent = '浏览器存储不可用（可能是隐私模式），本次申请无法保存。'; }
-  }
-
+  /* ---------------- 公共小工具 ---------------- */
   function fmtDate(iso) {
     if (!iso) return '';
     var d = new Date(iso);
@@ -42,6 +40,165 @@
     var p = function (n) { return String(n).padStart(2, '0'); };
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) +
            ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function setStatus(text, isError) {
+    if (!statusEl) return;
+    statusEl.textContent = text || '';
+    statusEl.className = 'status' + (isError ? ' err' : '');
+  }
+
+  function readJSON(key, fallback) {
+    try {
+      var v = JSON.parse(localStorage.getItem(key) || 'null');
+      return v === null ? fallback : v;
+    } catch (e) { return fallback; }
+  }
+
+  function writeJSON(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* 忽略 */ }
+  }
+
+  reasonEl.addEventListener('input', function () {
+    reasonHint.textContent = reasonEl.value.length + ' / 120';
+  });
+
+  nameEl.addEventListener('input', function () {
+    if (nameErr.textContent) nameErr.textContent = '';
+  });
+
+  /* ============================================================
+     云端模式
+     ============================================================ */
+  if (cloud) {
+    initCloud();
+    return;
+  }
+
+  function initCloud() {
+    modeNote.textContent = '填写后点击提交，申请会进入待审队列；团长通过后才会出现在公开名簿。';
+    rosterNote.textContent = '※ 公开名簿只显示已通过审核的团员；你的申请在通过前不会公开。';
+    localTools.hidden = true;
+    if (exportBtn) exportBtn.hidden = true;
+    countEl.textContent = '已通过 0 位团员';
+
+    var approved = [];
+
+    function myApps() { return readJSON(MY_KEY, []); }
+
+    function renderApproved() {
+      countEl.textContent = '已通过 ' + approved.length + ' 位团员';
+      listEl.textContent = '';
+      if (!approved.length) {
+        var empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.textContent = '还没有通过审核的团员。提交申请，成为第一个。';
+        listEl.appendChild(empty);
+        return;
+      }
+      approved.forEach(function (a, i) {
+        var row = document.createElement('div');
+        row.className = 'applicant';
+
+        var no = document.createElement('span');
+        no.className = 'no';
+        no.textContent = 'No.' + String(approved.length - i).padStart(2, '0');
+
+        var name = document.createElement('b');
+        name.textContent = a.name;
+
+        var meta = document.createElement('span');
+        var when = fmtDate(a.created_at);
+        meta.textContent = '（' + a.identity + '）' +
+          (a.reason ? ' — ' + a.reason : '') +
+          (when ? ' · ' + when : '');
+
+        row.append(no, name, meta);
+        listEl.appendChild(row);
+      });
+    }
+
+    function loadApproved() {
+      return SosBackend.listApproved().then(function (rows) {
+        approved = Array.isArray(rows) ? rows : [];
+        renderApproved();
+      }).catch(function (e) {
+        setStatus('名簿加载失败：' + (e.message || e), true);
+      });
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (joinBtn.disabled) return;
+      nameErr.textContent = '';
+      setStatus('');
+
+      var name = nameEl.value.trim();
+      if (!name) {
+        nameErr.textContent = '请先填写你的名字。';
+        nameEl.focus();
+        return;
+      }
+      if (honeypot && honeypot.value) {
+        // 反垃圾：假装成功，实际不发请求
+        joinBtn.textContent = '已受理 ✓';
+        setTimeout(function () { joinBtn.textContent = '提交申请'; }, 1400);
+        return;
+      }
+
+      var taken = approved.some(function (a) { return a.name === name; }) ||
+                  myApps().some(function (a) { return a.name === name; });
+      if (taken) {
+        nameErr.textContent = '名簿里已经有一位「' + name + '」了，换个称呼吧。';
+        nameEl.focus();
+        return;
+      }
+
+      joinBtn.disabled = true;
+      joinBtn.textContent = '提交中…';
+      setStatus('正在提交…');
+
+      SosBackend.submit({
+        name: name,
+        identity: idEl.value,
+        reason: reasonEl.value.trim()
+      }).then(function () {
+        var mine = myApps();
+        mine.push({ name: name, at: new Date().toISOString() });
+        writeJSON(MY_KEY, mine);
+        setStatus('已提交，等待团长审阅。通过后会出现在上方名簿。');
+        form.reset();
+        reasonHint.textContent = '0 / 120';
+        joinBtn.textContent = '已提交 ✓';
+        setTimeout(function () {
+          joinBtn.disabled = false;
+          joinBtn.textContent = '提交申请';
+        }, 1600);
+      }).catch(function (err) {
+        setStatus('提交失败：' + (err.message || err), true);
+        joinBtn.disabled = false;
+        joinBtn.textContent = '提交申请';
+      });
+    });
+
+    loadApproved();
+    return;
+  }
+
+  /* ============================================================
+     本地模式（原有逻辑）
+     ============================================================ */
+  var clearArmed = false;
+  var clearTimer = null;
+
+  function load() {
+    var list = readJSON(KEY, []);
+    return Array.isArray(list) ? list : [];
+  }
+
+  function save(list) {
+    try { localStorage.setItem(KEY, JSON.stringify(list)); }
+    catch (e) { nameErr.textContent = '浏览器存储不可用（可能是隐私模式），本次申请无法保存。'; }
   }
 
   function render() {
@@ -90,10 +247,11 @@
     });
   }
 
-  function submit(e) {
+  function submitLocal(e) {
     e.preventDefault();
     var name = nameEl.value.trim();
     nameErr.textContent = '';
+    setStatus('');
 
     if (!name) {
       nameErr.textContent = '请先填写你的名字。';
@@ -107,7 +265,6 @@
       nameEl.focus();
       return;
     }
-
     if (list.length >= MAX_LIST) {
       nameErr.textContent = '本机名簿已满（' + MAX_LIST + ' 份），请先清理旧记录。';
       return;
@@ -127,7 +284,7 @@
     reasonHint.textContent = '0 / 120';
     joinBtn.textContent = '已受理 ✓';
     joinBtn.disabled = true;
-    window.setTimeout(function () {
+    setTimeout(function () {
       joinBtn.textContent = '提交申请';
       joinBtn.disabled = false;
     }, 1400);
@@ -149,20 +306,20 @@
     document.body.appendChild(a);
     a.click();
     a.remove();
-    window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   }
 
   function clearAll() {
     if (!clearArmed) {
       clearArmed = true;
       clearBtn.textContent = '再点一次确认清空';
-      clearTimer = window.setTimeout(function () {
+      clearTimer = setTimeout(function () {
         clearArmed = false;
         clearBtn.textContent = '清空本机申请记录';
       }, 3000);
       return;
     }
-    window.clearTimeout(clearTimer);
+    clearTimeout(clearTimer);
     clearArmed = false;
     clearBtn.textContent = '清空本机申请记录';
     save([]);
@@ -170,17 +327,9 @@
     render();
   }
 
-  form.addEventListener('submit', submit);
-  exportBtn.addEventListener('click', exportJSON);
+  form.addEventListener('submit', submitLocal);
+  if (exportBtn) exportBtn.addEventListener('click', exportJSON);
   clearBtn.addEventListener('click', clearAll);
-
-  reasonEl.addEventListener('input', function () {
-    reasonHint.textContent = reasonEl.value.length + ' / 120';
-  });
-
-  nameEl.addEventListener('input', function () {
-    if (nameErr.textContent) nameErr.textContent = '';
-  });
 
   render();
 })();

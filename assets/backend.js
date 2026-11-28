@@ -1,0 +1,196 @@
+/* ============================================================
+   SOS团 · 后端封装（Supabase REST，无第三方 SDK 依赖）
+
+   两种模式：
+     - 未配置：configured = false，页面退回 localStorage（离线可玩）
+     - 已配置：走 Supabase PostgREST + Auth
+
+   权限由 Supabase RLS 决定，前端只负责发请求：
+     anon  : 可 insert(pending)；只能 select(status=approved)
+     登录者: 仅 admins 表内的邮箱可读写全部
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var cfg = window.SOS_CONFIG || {};
+  var URL_BASE = String(cfg.supabaseUrl || '').replace(/\/+$/, '');
+  var ANON_KEY = String(cfg.supabaseAnonKey || '');
+  var TABLE = 'applications';
+  var SESSION_KEY = 'sos-admin-session';
+
+  function configured() {
+    return /^https?:\/\/.+/.test(URL_BASE) && ANON_KEY.length > 20;
+  }
+
+  /* ---------------- 会话（sessionStorage，关标签页即失效） ---------------- */
+  function readSession() {
+    try {
+      var raw = sessionStorage.getItem(SESSION_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+
+  function writeSession(s) {
+    try {
+      if (s) sessionStorage.setItem(SESSION_KEY, JSON.stringify(s));
+      else sessionStorage.removeItem(SESSION_KEY);
+    } catch (e) { /* 忽略 */ }
+  }
+
+  /* ---------------- 基础请求 ---------------- */
+  function headers(token, extra) {
+    var h = {
+      'apikey': ANON_KEY,
+      'Authorization': 'Bearer ' + (token || ANON_KEY),
+      'Content-Type': 'application/json'
+    };
+    if (extra) for (var k in extra) h[k] = extra[k];
+    return h;
+  }
+
+  async function request(path, options) {
+    options = options || {};
+    var res = await fetch(URL_BASE + path, {
+      method: options.method || 'GET',
+      headers: headers(options.token, options.headers),
+      body: options.body ? JSON.stringify(options.body) : undefined
+    });
+
+    var text = await res.text();
+    var data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
+
+    if (!res.ok) {
+      var msg = (data && (data.message || data.error_description || data.msg || data.hint)) || ('请求失败（HTTP ' + res.status + '）');
+      var err = new Error(msg);
+      err.status = res.status;
+      throw err;
+    }
+    return data;
+  }
+
+  /* ---------------- 公开接口 ---------------- */
+
+  // 提交申请：只能写入 pending 状态（服务端 RLS 兜底）
+  function submit(payload) {
+    return request('/rest/v1/' + TABLE, {
+      method: 'POST',
+      headers: { 'Prefer': 'return=minimal' },
+      body: {
+        name: String(payload.name || '').trim(),
+        identity: payload.identity || '普通人类',
+        reason: String(payload.reason || '').trim().slice(0, 120),
+        status: 'pending'
+      }
+    });
+  }
+
+  // 公开名簿：只拿已通过的
+  function listApproved() {
+    return request('/rest/v1/' + TABLE +
+      '?select=id,name,identity,reason,created_at' +
+      '&status=eq.approved' +
+      '&order=created_at.desc&limit=60');
+  }
+
+  /* ---------------- 管理员 ---------------- */
+
+  async function login(email, password) {
+    var data = await request('/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      body: { email: email, password: password }
+    });
+    var session = {
+      access_token: data.access_token,
+      refresh_token: data.refresh_token,
+      expires_at: Date.now() + ((data.expires_in || 3600) * 1000) - 60000,
+      email: (data.user && data.user.email) || email
+    };
+    writeSession(session);
+    return session;
+  }
+
+  async function refresh(session) {
+    if (!session || !session.refresh_token) return null;
+    try {
+      var data = await request('/auth/v1/token?grant_type=refresh_token', {
+        method: 'POST',
+        body: { refresh_token: session.refresh_token }
+      });
+      var next = {
+        access_token: data.access_token,
+        refresh_token: data.refresh_token,
+        expires_at: Date.now() + ((data.expires_in || 3600) * 1000) - 60000,
+        email: (data.user && data.user.email) || session.email
+      };
+      writeSession(next);
+      return next;
+    } catch (e) {
+      writeSession(null);
+      return null;
+    }
+  }
+
+  async function withAuth(fn) {
+    var session = readSession();
+    if (!session) throw new Error('请先登录。');
+    if (Date.now() > session.expires_at) {
+      session = await refresh(session);
+      if (!session) throw new Error('登录已过期，请重新登录。');
+    }
+    try {
+      return await fn(session.access_token);
+    } catch (e) {
+      if (e.status === 401 && session.refresh_token) {
+        var renewed = await refresh(session);
+        if (!renewed) throw new Error('登录已过期，请重新登录。');
+        return await fn(renewed.access_token);
+      }
+      throw e;
+    }
+  }
+
+  function listAll() {
+    return withAuth(function (token) {
+      return request('/rest/v1/' + TABLE +
+        '?select=id,name,identity,reason,status,created_at' +
+        '&order=created_at.desc&limit=200', { token: token });
+    });
+  }
+
+  function setStatus(id, status) {
+    return withAuth(function (token) {
+      return request('/rest/v1/' + TABLE + '?id=eq.' + encodeURIComponent(id), {
+        method: 'PATCH',
+        token: token,
+        headers: { 'Prefer': 'return=representation' },
+        body: { status: status }
+      });
+    });
+  }
+
+  async function logout() {
+    var session = readSession();
+    writeSession(null);
+    if (!session) return;
+    try {
+      await request('/auth/v1/logout', { method: 'POST', token: session.access_token });
+    } catch (e) { /* 本地已清除即可 */ }
+  }
+
+  function currentUser() {
+    var s = readSession();
+    return s ? s.email : null;
+  }
+
+  window.SosBackend = {
+    configured: configured(),
+    submit: submit,
+    listApproved: listApproved,
+    login: login,
+    logout: logout,
+    listAll: listAll,
+    setStatus: setStatus,
+    currentUser: currentUser
+  };
+})();

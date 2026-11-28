@@ -4,9 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>入团申请 · SOS团</title>
-<meta name="description" content="向 SOS 团提交入团申请：填写名字、真实身份与入团理由，数据仅保存在你自己的浏览器。">
+<meta name="description" content="向 SOS 团提交入团申请：填写名字、真实身份与入团理由。通过审核后出现在公开名簿。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230b0e23'/%3E%3Ctext x='50' y='72' font-size='58' text-anchor='middle' fill='%23ffd400'%3E%E2%98%85%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="assets/style.css">
+<script src="assets/config.js"></script>
+<script src="assets/backend.js"></script>
 <script src="assets/common.js" defer></script>
 <script src="assets/join.js" defer></script>
 </head>
@@ -37,7 +39,7 @@
   <section>
     <div class="panel">
       <h3>申请表</h3>
-      <p>填写后点击提交，申请会立刻出现在下方名簿中。数据只写进你这台设备的 localStorage，不会上传到任何服务器。</p>
+      <p id="modeNote">填写后点击提交，申请会立刻出现在下方名簿中。数据只写进你这台设备的 localStorage，不会上传到任何服务器。</p>
 
       <form class="form" id="joinForm" novalidate>
         <div class="row">
@@ -63,17 +65,24 @@
           <div class="err" id="reasonHint" style="color:var(--muted)">0 / 120</div>
         </div>
 
+        <!-- 反垃圾蜜罐：正常访客看不见，也不会填 -->
+        <div class="hp" aria-hidden="true">
+          <label for="fWebsite">网站</label>
+          <input id="fWebsite" name="website" type="text" tabindex="-1" autocomplete="off">
+        </div>
+
         <div class="formActions">
           <button class="btn" type="submit" id="joinBtn">提交申请</button>
           <button class="btn ghost" type="button" id="exportBtn">导出 JSON</button>
         </div>
+        <div class="status" id="submitStatus" role="status"></div>
       </form>
 
       <div class="roster">
         <div class="count" id="count">已收到 0 份入团申请</div>
         <div id="list"></div>
-        <div class="localNote">※ 申请数据保存在你自己的浏览器本地，不会上传到任何服务器。</div>
-        <div class="formActions" style="margin-top:14px">
+        <div class="localNote" id="rosterNote">※ 申请数据保存在你自己的浏览器本地，不会上传到任何服务器。</div>
+        <div class="formActions" id="localTools" style="margin-top:14px">
           <button class="btn ghost" type="button" id="clearBtn">清空本机申请记录</button>
         </div>
       </div>
@@ -91,6 +100,7 @@
     <a href="members.html">团员名簿</a>
     <a href="activities.html">活动记录</a>
     <a href="join.html">入团申请</a>
+    <a href="admin.html">团长入口</a>
   </nav>
   <div>最后更新：2026-11-28 · 最佳浏览环境：有好奇心的浏览器</div>
   <div style="margin-top:12px;opacity:.7">本页为同人致敬作品，与《凉宫春日的忧郁》官方及版权方无关联。</div>
