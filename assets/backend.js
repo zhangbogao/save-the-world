@@ -179,6 +179,112 @@
     });
   }
 
+  /* ---------------- 访客身份（自动匿名登录） ---------------- */
+
+  var USER_SESSION_KEY = 'sos-user-session';
+  var refreshPromise = null;
+
+  function readUserSession() {
+    try {
+      var s = JSON.parse(localStorage.getItem(USER_SESSION_KEY) || 'null');
+      return s && s.access_token ? s : null;
+    } catch (e) { return null; }
+  }
+
+  function writeUserSession(s) {
+    try {
+      if (s) localStorage.setItem(USER_SESSION_KEY, JSON.stringify(s));
+      else localStorage.removeItem(USER_SESSION_KEY);
+    } catch (e) { /* 忽略 */ }
+  }
+
+  function toSession(data) {
+    return {
+      access_token: data.access_token,
+      refresh_token: data.refresh_token,
+      user_id: data.user && data.user.id,
+      expires_at: Date.now() + ((data.expires_in || 3600) * 1000) - 60000
+    };
+  }
+
+  // 匿名注册（每个浏览器一个稳定身份，不涉及邮箱密码）
+  async function signInAnonymously() {
+    var data = await request('/auth/v1/signup', {
+      method: 'POST',
+      body: { data: {}, gotrue_meta_security: {} }
+    });
+    var s = toSession(data);
+    writeUserSession(s);
+    return s;
+  }
+
+  async function refreshUserSession(session) {
+    var data = await request('/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST',
+      body: { refresh_token: session.refresh_token }
+    });
+    var s = toSession(data);
+    writeUserSession(s);
+    return s;
+  }
+
+  // 确保有一个可用身份；返回 session
+  async function ensureUser() {
+    var s = readUserSession();
+    if (s && Date.now() < s.expires_at) return s;
+
+    if (refreshPromise) return refreshPromise;
+    refreshPromise = (async function () {
+      try {
+        if (s && s.refresh_token) {
+          return await refreshUserSession(s);
+        }
+        return await signInAnonymously();
+      } catch (e) {
+        // refresh 失败就重新匿名注册
+        writeUserSession(null);
+        return await signInAnonymously();
+      } finally {
+        refreshPromise = null;
+      }
+    })();
+    return refreshPromise;
+  }
+
+  // 查询"我"的申请（返回 null 表示还没提交过）
+  async function myApplication() {
+    var s = await ensureUser();
+    var rows = await request(
+      '/rest/v1/applications?select=id,name,identity,reason,status,created_at' +
+      '&user_id=eq.' + encodeURIComponent(s.user_id) +
+      '&order=created_at.desc&limit=1',
+      { token: s.access_token }
+    );
+    return Array.isArray(rows) && rows.length ? rows[0] : null;
+  }
+
+  // 以当前身份提交申请
+  async function submitApplication(payload) {
+    var s = await ensureUser();
+    return request('/rest/v1/applications', {
+      method: 'POST',
+      token: s.access_token,
+      headers: { 'Prefer': 'return=representation' },
+      body: {
+        name: String(payload.name || '').trim(),
+        identity: payload.identity || '普通人类',
+        reason: String(payload.reason || '').trim().slice(0, 120),
+        status: 'pending',
+        user_id: s.user_id
+      }
+    });
+  }
+
+  function currentUserId() {
+    var s = readUserSession();
+    return s ? s.user_id : null;
+  }
+
   /* ---------------- 管理员 ---------------- */
 
   async function login(email, password) {
@@ -361,6 +467,10 @@
     configured: configured(),
     submit: submit,
     listApproved: listApproved,
+    ensureUser: ensureUser,
+    myApplication: myApplication,
+    submitApplication: submitApplication,
+    currentUserId: currentUserId,
     login: login,
     logout: logout,
     listAll: listAll,

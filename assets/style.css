@@ -570,6 +570,17 @@ footer nav a:hover{color:var(--text);border-bottom-color:var(--line)}
   .cmtFormRow{flex-wrap:wrap}
 }
 
+/* ===== 我的申请状态 ===== */
+.myStateBox{margin:0 0 16px}
+.myState{
+  border-radius:12px;padding:14px 16px;font-size:13.5px;line-height:1.7;
+  border:1px solid var(--line);background:var(--card);
+}
+.myState.pending{border-color:rgba(255,212,0,.45);background:rgba(255,212,0,.08);color:var(--text)}
+.myState.approved{border-color:rgba(53,224,255,.45);background:rgba(53,224,255,.08);color:var(--text)}
+.myState.rejected{border-color:rgba(255,77,157,.45);background:rgba(255,77,157,.08);color:var(--text)}
+.myStateTip{display:block;margin-top:6px;font-size:12px;color:var(--muted);line-height:1.6}
+
 /* ===== 团长登录（站点级） ===== */
 .leaderRoot{position:fixed;right:18px;bottom:18px;z-index:75;font-size:14px}
 .leaderBtn{

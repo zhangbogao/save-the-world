@@ -127,6 +127,45 @@
       });
     }
 
+    /* ---------- 我的申请状态 ---------- */
+    var myState = document.getElementById('myState');
+    var myStateBox = document.getElementById('myStateBox');
+
+    function showMyState(app) {
+      if (!myStateBox) return;
+      myStateBox.hidden = !app;
+      if (!app) return;
+      myState.textContent = '';
+      if (app.status === 'pending') {
+        myState.className = 'myState pending';
+        myState.appendChild(document.createTextNode('⏳ 你已提交申请（' + app.name + '），等待团长审阅。'));
+        var tip = document.createElement('span');
+        tip.className = 'myStateTip';
+        tip.textContent = '为了防止刷屏，同一个浏览器只能提交一份申请。想改名请等审核结果，或联系团长。';
+        myState.appendChild(tip);
+        form.hidden = true;
+      } else if (app.status === 'approved') {
+        myState.className = 'myState approved';
+        myState.appendChild(document.createTextNode('✅ 你的申请已通过！你现在是团员（' + app.name + '）。'));
+        var tip2 = document.createElement('span');
+        tip2.className = 'myStateTip';
+        tip2.textContent = '到「团员名簿」可以领取团员证；用入团码可在社区广场以团员身份发言。';
+        myState.appendChild(tip2);
+        form.hidden = true;
+      } else {
+        myState.className = 'myState rejected';
+        myState.appendChild(document.createTextNode('❌ 你的上一份申请（' + app.name + '）未通过，可以修改后重新提交。'));
+        form.hidden = false;
+      }
+    }
+
+    function refreshMyState() {
+      return SosBackend.myApplication().then(function (app) {
+        showMyState(app);
+        return app;
+      }).catch(function () { /* 忽略 */ return null; });
+    }
+
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (joinBtn.disabled) return;
@@ -158,7 +197,7 @@
       joinBtn.textContent = '提交中…';
       setStatus('正在提交…');
 
-      SosBackend.submit({
+      SosBackend.submitApplication({
         name: name,
         identity: idEl.value,
         reason: reasonEl.value.trim()
@@ -175,14 +214,24 @@
           joinBtn.disabled = false;
           joinBtn.textContent = '提交申请';
         }, 1600);
+        return refreshMyState();
       }).catch(function (err) {
-        setStatus('提交失败：' + (err.message || err), true);
+        var m = err.message || String(err);
+        if (m.indexOf('duplicate key') !== -1 || m.indexOf('23505') !== -1 || m.indexOf('applications_one_active_per_user') !== -1) {
+          setStatus('你已经提交过一份申请了，请等待团长审阅。', true);
+          refreshMyState();
+        } else if (m.indexOf('row-level security') !== -1) {
+          setStatus('提交被拒绝：请刷新页面后重试（身份校验失效）。', true);
+        } else {
+          setStatus('提交失败：' + m, true);
+        }
         joinBtn.disabled = false;
         joinBtn.textContent = '提交申请';
       });
     });
 
     loadApproved();
+    refreshMyState();
     return;
   }
 
