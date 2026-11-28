@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOS团 · 让世界变得更热闹的凉宫春日团</title>
+<style>
+  :root{
+    --yellow:#ffd400;
+    --pink:#ff4d9d;
+    --cyan:#35e0ff;
+    --ink:#0b0e23;
+    --paper:#f5f2e8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+    background:var(--ink);
+    color:#eef1ff;
+    line-height:1.8;
+    overflow-x:hidden;
+  }
+
+  /* ===== 星空背景 ===== */
+  .stars{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+  .stars::before,.stars::after{
+    content:"";position:absolute;inset:-50%;
+    background-image:
+      radial-gradient(2px 2px at 20% 30%, #fff, transparent),
+      radial-gradient(2px 2px at 70% 15%, var(--cyan), transparent),
+      radial-gradient(1.5px 1.5px at 45% 65%, #fff, transparent),
+      radial-gradient(2px 2px at 85% 70%, var(--pink), transparent),
+      radial-gradient(1.5px 1.5px at 12% 82%, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 60% 45%, var(--yellow), transparent),
+      radial-gradient(2px 2px at 33% 12%, #fff, transparent);
+    background-size:100% 100%;
+    animation:twinkle 5s ease-in-out infinite alternate;
+  }
+  .stars::after{animation-delay:2.5s;opacity:.55;transform:rotate(180deg)}
+  @keyframes twinkle{from{opacity:.25}to{opacity:.85}}
+
+  /* ===== 跑马灯 ===== */
+  .ticker{
+    position:relative;z-index:2;
+    background:linear-gradient(90deg,var(--pink),var(--yellow));
+    color:#221800;font-weight:800;font-size:14px;
+    letter-spacing:1px;overflow:hidden;white-space:nowrap;
+    padding:9px 0;
+  }
+  .ticker span{
+    display:inline-block;padding-left:100%;
+    animation:scroll 22s linear infinite;
+  }
+  @keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+
+  .wrap{position:relative;z-index:2;max-width:960px;margin:0 auto;padding:0 22px}
+
+  /* ===== 主视觉 ===== */
+  .hero{text-align:center;padding:70px 0 56px}
+  .logo{
+    display:inline-block;position:relative;
+    font-size:clamp(64px,15vw,132px);
+    font-weight:900;letter-spacing:6px;
+    color:var(--yellow);
+    text-shadow:0 0 26px rgba(255,212,0,.55),0 0 60px rgba(255,77,157,.35);
+    animation:glow 3s ease-in-out infinite alternate;
+  }
+  @keyframes glow{from{text-shadow:0 0 18px rgba(255,212,0,.45)}to{text-shadow:0 0 42px rgba(255,212,0,.9),0 0 80px rgba(255,77,157,.5)}}
+  .logo .star{
+    position:absolute;top:-14px;right:-30px;
+    width:34px;height:34px;
+    background:var(--pink);
+    clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);
+    animation:spin 8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .fullname{
+    margin-top:6px;font-size:clamp(15px,2.6vw,21px);
+    font-weight:700;color:#cfd6ff;letter-spacing:2px;
+  }
+  .fullname small{display:block;font-size:13px;font-weight:500;color:#8b93c4;letter-spacing:1px;margin-top:4px}
+  .catch{
+    margin:30px auto 0;max-width:620px;
+    font-size:16px;color:#dfe4ff;
+    border-left:3px solid var(--yellow);
+    border-right:3px solid var(--pink);
+    padding:14px 20px;border-radius:10px;
+    background:rgba(255,255,255,.045);
+  }
+
+  /* ===== 卡片区块 ===== */
+  section{margin-bottom:56px}
+  h2{
+    font-size:20px;font-weight:800;letter-spacing:3px;
+    margin-bottom:22px;display:flex;align-items:center;gap:12px;
+    color:#fff;
+  }
+  h2::before{
+    content:"";width:8px;height:26px;border-radius:3px;
+    background:linear-gradient(180deg,var(--yellow),var(--pink));
+  }
+  h2 em{font-style:normal;font-size:12px;color:#8b93c4;font-weight:500;letter-spacing:1px}
+
+  /* 团长致辞 */
+  .speech{
+    background:linear-gradient(135deg,rgba(255,212,0,.1),rgba(255,77,157,.08));
+    border:1px solid rgba(255,212,0,.3);
+    border-radius:16px;padding:26px 28px;position:relative;
+  }
+  .speech p{font-size:17px;color:#fff;font-weight:500}
+  .speech .by{margin-top:14px;font-size:14px;color:var(--yellow);text-align:right;font-weight:700}
+
+  /* 团员 */
+  .members{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:16px}
+  .member{
+    background:rgba(255,255,255,.05);
+    border:1px solid rgba(255,255,255,.1);
+    border-radius:16px;padding:20px 18px;text-align:center;
+    transition:transform .25s ease,border-color .25s ease,background .25s ease;
+  }
+  .member:hover{transform:translateY(-6px);background:rgba(255,255,255,.09);border-color:rgba(255,212,0,.45)}
+  .ava{
+    width:62px;height:62px;border-radius:50%;margin:0 auto 12px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:24px;font-weight:900;color:#20160a;
+  }
+  .m1 .ava{background:linear-gradient(135deg,#ffe45c,#ffb800)}
+  .m2 .ava{background:linear-gradient(135deg,#b8c6ff,#7b8cff);color:#12163a}
+  .m3 .ava{background:linear-gradient(135deg,#ffb3d1,#ff6fa8);color:#42101f}
+  .m4 .ava{background:linear-gradient(135deg,#a8f0e8,#4ed6c4);color:#08322e}
+  .m5 .ava{background:linear-gradient(135deg,#d5d8e4,#9aa2b8);color:#22262f}
+  .member b{display:block;font-size:16px;color:#fff;margin-bottom:3px}
+  .member .role{font-size:12.5px;color:var(--yellow);font-weight:700;letter-spacing:1px}
+  .member .note{font-size:12.5px;color:#9aa3d4;margin-top:8px;line-height:1.6}
+
+  /* 活动 */
+  .acts{display:grid;gap:12px}
+  .act{
+    display:flex;gap:16px;align-items:flex-start;
+    background:rgba(255,255,255,.04);
+    border-left:3px solid var(--cyan);
+    border-radius:10px;padding:15px 18px;
+  }
+  .act .no{
+    font-size:13px;font-weight:900;color:var(--cyan);
+    min-width:34px;letter-spacing:1px;
+  }
+  .act b{color:#fff;font-size:15.5px}
+  .act p{color:#a6adda;font-size:13.5px;margin-top:2px}
+
+  /* 招募 */
+  .join{
+    text-align:center;
+    background:linear-gradient(135deg,rgba(53,224,255,.09),rgba(255,77,157,.12));
+    border:1px dashed rgba(255,212,0,.45);
+    border-radius:18px;padding:34px 24px;
+  }
+  .join h3{font-size:22px;font-weight:900;color:var(--yellow);letter-spacing:2px}
+  .join p{color:#cfd6ff;font-size:14.5px;margin:10px auto 22px;max-width:520px}
+  .btn{
+    display:inline-block;cursor:pointer;
+    padding:13px 40px;border-radius:999px;
+    background:linear-gradient(90deg,var(--yellow),var(--pink));
+    color:#241800;font-weight:900;font-size:16px;letter-spacing:2px;
+    border:0;transition:transform .2s ease,box-shadow .2s ease;
+    box-shadow:0 8px 26px rgba(255,77,157,.32);
+  }
+  .btn:hover{transform:translateY(-3px) scale(1.03);box-shadow:0 12px 34px rgba(255,212,0,.45)}
+
+  /* 页脚 */
+  footer{
+    position:relative;z-index:2;
+    text-align:center;padding:40px 22px 50px;
+    border-top:1px solid rgba(255,255,255,.08);
+    color:#7d86b8;font-size:13px;
+  }
+  footer .badge{
+    display:inline-block;margin-bottom:14px;
+    font-size:11.5px;letter-spacing:2px;font-weight:700;
+    color:#0b0e23;background:var(--cyan);
+    padding:4px 14px;border-radius:4px;
+  }
+  footer a{color:var(--yellow);text-decoration:none}
+  footer a:hover{text-decoration:underline}
+  .counter{
+    display:inline-block;margin:10px 0 8px;
+    font-family:ui-monospace,Consolas,monospace;
+    font-size:19px;letter-spacing:4px;font-weight:700;
+    color:var(--cyan);
+    background:rgba(53,224,255,.1);
+    border:1px solid rgba(53,224,255,.3);
+    border-radius:6px;padding:6px 16px;
+  }
+  @media(max-width:640px){
+    .hero{padding:46px 0 38px}
+    .logo .star{width:24px;height:24px;right:-18px;top:-8px}
+    .speech{padding:20px}
+    .members{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  }
+</style>
+</head>
+<body>
+
+<div class="stars"></div>
+
+<div class="ticker">
+  <span>★ SOS团 招募中 ★ 对普通人类没有兴趣 ★ 外星人·未来人·异世界人·超能力者 速来报到 ★ 一起让世界变得更热闹吧 ★</span>
+</div>
+
+<div class="wrap">
+
+  <header class="hero">
+    <div class="logo">SOS<span class="star"></span></div>
+    <div class="fullname">
+      让世界变得更热闹的凉宫春日团
+      <small>Sekai wo Ooini Moriageru tame no Suzumiya Haruhi no Dan</small>
+    </div>
+    <div class="catch">
+      我对普通的人类没有兴趣。<br>
+      你们之中要是有外星人、未来人、异世界来的人、超能力者，就尽管来找我吧！<br>
+      <span style="color:var(--yellow);font-weight:700">以上。</span>
+    </div>
+  </header>
+
+  <section>
+    <h2>团长致辞 <em>THE LEADER SPEAKS</em></h2>
+    <div class="speech">
+      <p>世界太无趣了。学校、街道、天空，全都在等着一个人把它变得热闹起来。<br>
+      SOS团要做的事很简单——<b style="color:var(--yellow)">找出所有不可思议的东西</b>，然后把它们变成日常。<br>
+      如果你甘心做一个普通人，就请回去吧。这里不欢迎无聊的人。</p>
+      <div class="by">—— 团长 凉宫春日</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>团员名簿 <em>MEMBERS</em></h2>
+    <div class="members">
+      <div class="member m1">
+        <div class="ava">春</div>
+        <b>凉宫春日</b>
+        <div class="role">团长</div>
+        <div class="note">说干就干，世界围绕她转</div>
+      </div>
+      <div class="member m2">
+        <div class="ava">有</div>
+        <b>长门有希</b>
+        <div class="role">文艺部长</div>
+        <div class="note">只在必要的时候说话</div>
+      </div>
+      <div class="member m3">
+        <div class="ava">实</div>
+        <b>朝比奈实玖瑠</b>
+        <div class="role">宣传担当</div>
+        <div class="note">负责被折腾与吉祥物</div>
+      </div>
+      <div class="member m4">
+        <div class="ava">一</div>
+        <b>古泉一树</b>
+        <div class="role">副团长</div>
+        <div class="note">永远微笑的参谋</div>
+      </div>
+      <div class="member m5">
+        <div class="ava">虚</div>
+        <b>阿虚</b>
+        <div class="role">杂务</div>
+        <div class="note">唯一的常识人 · 吐槽担当</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>活动记录 <em>ACTIVITIES</em></h2>
+    <div class="acts">
+      <div class="act"><span class="no">01</span><div><b>校园不可思议调查</b><p>七不思议、旧校舍、深夜的图书馆——只要有传闻，SOS团就出发。</p></div></div>
+      <div class="act"><span class="no">02</span><div><b>夏季合宿</b><p>海边、泳池、烟火，以及被强制参加的团内会议。</p></div></div>
+      <div class="act"><span class="no">03</span><div><b>文化祭电影拍摄</b><p>自主制作的传世名作《朝比奈实玖瑠的冒险》系列。</p></div></div>
+      <div class="act"><span class="no">04</span><div><b>圣诞派对</b><p>一年一次的正式活动，出席率百分之百。</p></div></div>
+      <div class="act"><span class="no">05</span><div><b>网页制作</b><p>就是你现在看的这一页。团长亲自督战。</p></div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="join">
+      <h3>入团申请</h3>
+      <p>不需要特长，不需要履历。唯一的要求是——<b style="color:var(--yellow)">你不能是个无聊的人。</b><br>
+      外星人、未来人、超能力者优先录取。</p>
+      <button class="btn" onclick="apply()">我要入团！</button>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  <div class="badge">SOS BRIGADE · OFFICIAL FAN PAGE</div>
+  <div class="counter">00000000</div>
+  <div>访问计数器（装饰用 · 示例数据）</div>
+  <div style="margin-top:14px">
+    最后更新：2026-11-28 · 最佳浏览环境：有好奇心的浏览器
+  </div>
+  <div style="margin-top:12px;color:#5d658f">
+    本页为同人致敬作品，与《凉宫春日的忧郁》官方及版权方无关联。
+  </div>
+</footer>
+
+<script>
+  // 入团按钮：滚到页脚并给个反馈（纯前端演示，没有后端）
+  function apply() {
+    const btn = document.querySelector('.btn');
+    if (btn.dataset.done) return;
+    btn.dataset.done = '1';
+    btn.textContent = '申请已提交 ✓ 团长正在审查';
+    btn.style.background = 'linear-gradient(90deg,#35e0ff,#7b8cff)';
+    btn.style.cursor = 'default';
+    setTimeout(() => {
+      document.querySelector('footer').scrollIntoView({ behavior: 'smooth' });
+    }, 600);
+  }
+</script>
+
+</body>
+</html>
