@@ -114,7 +114,15 @@ await loginWith(prov.adminPassword);
 let leaderOk = false;
 for (let i = 0; i < 40; i++) { await sleep(400); leaderOk = await ev("return !!sessionStorage.getItem('sos-admin-session')"); if (leaderOk) break; }
 check('团长口令 → 团长身份', leaderOk === true);
-check('同一入口显示团长', (await ev("return document.querySelector('.authBtn').textContent")).includes('团长'), await ev("return document.querySelector('.authBtn').textContent"));
+
+/* 团长登录会触发页面 reload，等按钮重新渲染出来 */
+let btnText = '';
+for (let i = 0; i < 60; i++) {
+  await sleep(500);
+  btnText = await ev("return document.querySelector('.authBtn') ? document.querySelector('.authBtn').textContent : ''");
+  if (btnText && btnText.indexOf('团长') !== -1) break;
+}
+check('同一入口显示团长', btnText.indexOf('团长') !== -1, btnText);
 
 /* 6. 团长在社区有删除权限 */
 await goto(SITE + 'community.html', 2000);
