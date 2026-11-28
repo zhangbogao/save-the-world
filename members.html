@@ -7,7 +7,10 @@
 <meta name="description" content="SOS团五位成员的档案：凉宫春日、长门有希、朝比奈实玖瑠、古泉一树、阿虚。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230b0e23'/%3E%3Ctext x='50' y='72' font-size='58' text-anchor='middle' fill='%23ffd400'%3E%E2%98%85%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="assets/style.css">
+<script src="assets/config.js"></script>
+<script src="assets/backend.js"></script>
 <script src="assets/common.js" defer></script>
+<script src="assets/members.js" defer></script>
 </head>
 <body>
 
@@ -30,7 +33,7 @@
 
   <header class="pageHead">
     <h1>团员名簿 <em>MEMBERS</em></h1>
-    <p>目前登记在册的团员共 5 名。名簿按入团顺序排列，职务由团长当场口头任命，不接受申诉。</p>
+    <p>目前登记在册的团员共 <b id="totalMembers" style="color:var(--yellow)">5</b> 名：5 位创始团员，加上所有通过审核的新团员。名簿按入团顺序排列，职务由团长当场口头任命，不接受申诉。</p>
   </header>
 
   <section>
@@ -101,19 +104,12 @@
         </div>
       </article>
 
-      <article class="mcard" style="border-style:dashed;align-items:center">
-        <div class="ava" style="background:linear-gradient(135deg,var(--card-hover),var(--card));color:var(--yellow);border:1px dashed var(--yellow)">?</div>
-        <div>
-          <h3>第六位团员 · 招募中</h3>
-          <div class="role">职务：待定</div>
-          <p>此席位自建团起空缺。唯一的要求是——你不能是个无聊的人。</p>
-          <div class="formActions">
-            <a class="btn" href="join.html">提交入团申请</a>
-          </div>
-        </div>
-      </article>
+      </div>
+  </section>
 
-    </div>
+  <section>
+    <h2>新入团团员 <em>NEW MEMBERS · <span id="newMembersCount">0</span> 位已通过审核</em></h2>
+    <div class="memberList" id="newMembersList"></div>
   </section>
 
 </main>
