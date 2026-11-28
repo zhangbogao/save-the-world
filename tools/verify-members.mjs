@@ -37,16 +37,17 @@ const auth = await login.json();
 if (!login.ok) { console.error('管理员登录失败', auth); process.exit(2); }
 const token = auth.access_token;
 
+/* 先清掉历史残留的测试数据（只匹配测试团员前缀，不碰真实数据），再取基线 */
+const stale = await rest('applications?select=id&name=like.*测试团员*', { tok: token });
+for (const row of (stale.data || [])) await rest('applications?id=eq.' + row.id, { method: 'DELETE', tok: token });
+if ((stale.data || []).length) console.log(`已清理上次残留测试数据 ${stale.data.length} 条`);
+
 /* 基线：云端已有的真实已通过团员数量（测试只验证增量，绝不动真实数据） */
 const baselineRows = await rest('applications?select=id&status=eq.approved', { tok: token });
 const BASE = (baselineRows.data || []).length;
 console.log(`基线：云端已有 ${BASE} 位已通过团员（本次只增删测试数据）`);
 
 const ids = [];
-// 先清掉历史残留的测试数据（只匹配测试团员前缀，不碰真实数据）
-const stale = await rest('applications?select=id&name=like.*测试团员*', { tok: token });
-for (const row of (stale.data || [])) await rest('applications?id=eq.' + row.id, { method: 'DELETE', tok: token });
-
 for (const s of SEED) {
   const r = await rest('applications', { method: 'POST', body: { ...s, status: 'pending' } });
   if (!r.ok) { console.error('插入失败', r); process.exit(2); }
