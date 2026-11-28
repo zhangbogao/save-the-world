@@ -110,7 +110,7 @@
 
   // 公开：拉最近消息（按时间正序返回，便于渲染）
   function listMessages(sinceIso) {
-    var q = '/rest/v1/messages?select=id,nick,body,created_at' +
+    var q = '/rest/v1/messages?select=id,nick,body,member_id,created_at' +
       '&visible=eq.true' +
       '&order=created_at.desc&limit=80';
     return request(q).then(function (rows) {
@@ -130,6 +130,30 @@
       method: 'POST',
       headers: { 'Prefer': 'return=representation' },
       body: { nick: n, body: b, visible: true }
+    });
+  }
+
+  /* ---------------- 团员身份 ---------------- */
+
+  // 仅凭入团码校验身份（由数据库 SECURITY DEFINER 函数完成，前端读不到码表）
+  function memberLogin(code) {
+    return request('/rest/v1/rpc/member_login', {
+      method: 'POST',
+      body: { p_code: String(code || '').trim() }
+    }).then(function (rows) {
+      if (!Array.isArray(rows) || !rows.length) throw new Error('入团码不正确，或审核已撤销。');
+      return rows[0];
+    });
+  }
+
+  // 团员发言：昵称由入团码在服务端反查并盖章，无法伪造
+  function postMemberMessage(code, body) {
+    return request('/rest/v1/rpc/post_member_message', {
+      method: 'POST',
+      body: {
+        p_code: String(code || '').trim(),
+        p_body: String(body || '').trim()
+      }
     });
   }
 
@@ -285,6 +309,13 @@
     });
   }
 
+  // 管理员：查看所有入团码（用于发给团员）
+  function listMemberCodes() {
+    return withAuth(function (token) {
+      return request('/rest/v1/member_codes?select=application_id,code,created_at&limit=500', { token: token });
+    });
+  }
+
   window.SosBackend = {
     configured: configured(),
     submit: submit,
@@ -301,7 +332,10 @@
     deleteAnnouncement: deleteAnnouncement,
     listMessages: listMessages,
     sendMessage: sendMessage,
+    memberLogin: memberLogin,
+    postMemberMessage: postMemberMessage,
     listAllMessages: listAllMessages,
-    deleteMessage: deleteMessage
+    deleteMessage: deleteMessage,
+    listMemberCodes: listMemberCodes
   };
 })();

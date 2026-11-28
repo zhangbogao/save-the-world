@@ -110,6 +110,13 @@
       <div class="status" id="msgMsg" role="status"></div>
       <div id="msgList"></div>
     </div>
+
+    <div class="panel" style="margin-top:26px">
+      <h3>团员入团码</h3>
+      <p>把对应的码私下发给团员。他们输入「昵称 + 入团码」即可在闲聊室以团员身份发言，消息带 ✓团员 标记，其他人无法冒用这个昵称。</p>
+      <div class="status" id="codeMsg" role="status"></div>
+      <div id="codeList" class="annList"></div>
+    </div>
   </section>
 
 </main>
@@ -533,8 +540,89 @@
   var panel = document.getElementById('panelBox');
   if (panel) {
     var t = setInterval(function () {
-      if (!panel.hidden) { clearInterval(t); load(); }
+      if (!panel.hidden) {
+        clearInterval(t);
+        load();
+        // 后台停留时每 8 秒自动刷新，能看到新消息
+        setInterval(load, 8000);
+      }
     }, 900);
+  }
+})();
+
+/* ============================================================
+   团员入团码
+   ============================================================ */
+(function () {
+  'use strict';
+  var listEl = document.getElementById('codeList');
+  var msgEl = document.getElementById('codeMsg');
+  if (!listEl) return;
+  if (!window.SosBackend || !SosBackend.configured) return;
+
+  function msg(text, isError) {
+    msgEl.textContent = text || '';
+    msgEl.className = 'status' + (isError ? ' err' : '');
+  }
+
+  function load() {
+    Promise.all([SosBackend.listAll(), SosBackend.listMemberCodes()]).then(function (res) {
+      var apps = (res[0] || []).filter(function (a) { return a.status === 'approved'; });
+      var codeMap = {};
+      (res[1] || []).forEach(function (c) { codeMap[c.application_id] = c.code; });
+
+      listEl.textContent = '';
+      if (!apps.length) {
+        var e = document.createElement('div');
+        e.className = 'empty';
+        e.textContent = '还没有通过审核的团员。';
+        listEl.appendChild(e);
+        return;
+      }
+
+      apps.forEach(function (a) {
+        var row = document.createElement('div');
+        row.className = 'annRow';
+
+        var body = document.createElement('div');
+        body.className = 'body';
+        body.textContent = a.name + '（' + a.identity + '）';
+
+        var code = document.createElement('span');
+        code.className = 'meta';
+        code.style.cssText = 'font-family:ui-monospace,Consolas,monospace;letter-spacing:2px;color:var(--yellow);font-weight:800;font-size:14px';
+        code.textContent = codeMap[a.id] || '（无码）';
+
+        var copy = document.createElement('button');
+        copy.type = 'button';
+        copy.className = 'btn ghost';
+        copy.style.cssText = 'padding:4px 12px;font-size:12px';
+        copy.textContent = '复制';
+        copy.addEventListener('click', function () {
+          var text = codeMap[a.id] || '';
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () {
+              copy.textContent = '已复制';
+              setTimeout(function () { copy.textContent = '复制'; }, 1500);
+            }).catch(function () { msg('复制失败，请手动选中。', true); });
+          } else {
+            msg('当前浏览器不支持自动复制。', true);
+          }
+        });
+
+        row.append(body, code, copy);
+        listEl.appendChild(row);
+      });
+    }).catch(function (err) {
+      msg(err.message || String(err), true);
+    });
+  }
+
+  var panel = document.getElementById('panelBox');
+  if (panel) {
+    var timer = setInterval(function () {
+      if (!panel.hidden) { clearInterval(timer); load(); }
+    }, 1000);
   }
 })();
 </script>

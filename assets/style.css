@@ -539,6 +539,29 @@ footer nav a:hover{color:var(--text);border-bottom-color:var(--line)}
 .chatStatus.err{color:var(--pink)}
 .chatSend{padding:7px 20px;font-size:13px;letter-spacing:1px}
 
+/* 团员身份 */
+.memberTag{
+  display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.5px;
+  color:#0b0e23;background:linear-gradient(90deg,var(--yellow),var(--pink));
+  border-radius:999px;padding:1px 7px;line-height:1.5;
+  vertical-align:1px;
+}
+.chatMemberBar{
+  display:flex;align-items:center;gap:8px;
+  background:rgba(255,212,0,.1);border:1px solid rgba(255,212,0,.3);
+  border-radius:9px;padding:6px 10px;font-size:12.5px;
+}
+.chatMemberName{flex:1;color:var(--text);line-height:1.5}
+.chatMini{
+  border:1px solid var(--line);background:transparent;color:var(--muted);
+  cursor:pointer;font-family:inherit;font-size:11.5px;font-weight:700;
+  padding:4px 10px;border-radius:7px;white-space:nowrap;flex:none;
+  transition:color .2s,border-color .2s;
+}
+.chatMini:hover{color:var(--text);border-color:rgba(255,212,0,.5)}
+.chatNickRow{display:flex;gap:6px;align-items:center}
+.chatLoginForm{display:flex;flex-direction:column;gap:6px;padding-bottom:2px}
+
 /* 后台聊天管理 */
 .msgRow{
   display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;

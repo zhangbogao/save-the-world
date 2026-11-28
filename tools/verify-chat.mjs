@@ -67,15 +67,15 @@ const panelOpen = await A.s.ev("return !document.querySelector('.chatPanel').hid
 check('点击后聊天面板展开', panelOpen === true);
 
 await A.s.ev(`
-  document.querySelector('.chatNick').value = ${JSON.stringify(NICK_A)};
+  document.querySelector('.chatGuestBox .chatNick').value = ${JSON.stringify(NICK_A)};
   document.querySelector('.chatInput').value = ${JSON.stringify(MSG_A)};
-  document.querySelector('.chatSend').click();
+  document.querySelector('.chatSendBtn').click();
   return 1;
 `);
 let sent = false;
 for (let i = 0; i < 30; i++) {
   await sleep(400);
-  const s = await A.s.ev("return document.querySelector('.chatStatus').textContent");
+  const s = await A.s.ev("return document.querySelector('.chatFootStatus').textContent");
   if (s.includes('已发送')) { sent = true; break; }
   if (s.includes('失败') || s.includes('频繁')) break;
 }
@@ -93,14 +93,19 @@ check('自己的消息显示在列表', shown === true);
 const mine = await A.s.ev("return document.querySelectorAll('.chatList .chatMsg.mine').length");
 check('自己的消息有区分样式', mine >= 1, 'mine=' + mine);
 
-/* 立刻再发一条，验证冷却 */
+/* 等发送完成（按钮恢复），立刻再发一条验证冷却 */
+for (let i = 0; i < 40; i++) {
+  await sleep(300);
+  const busy = await A.s.ev("return document.querySelector('.chatSendBtn').disabled");
+  if (!busy) break;
+}
 await A.s.ev(`
   document.querySelector('.chatInput').value = '连续发送测试';
-  document.querySelector('.chatSend').click();
+  document.querySelector('.chatSendBtn').click();
   return 1;
 `);
 await sleep(600);
-const coolMsg = await A.s.ev("return document.querySelector('.chatStatus').textContent");
+const coolMsg = await A.s.ev("return document.querySelector('.chatFootStatus').textContent");
 check('20 秒冷却生效', coolMsg.includes('太频繁'), coolMsg);
 
 const shot = await A.s.send('Page.captureScreenshot', { format: 'png' });
@@ -120,15 +125,15 @@ for (let i = 0; i < 40; i++) {
 check('另一访客能看到 A 的消息', sawA === true);
 
 await B.s.ev(`
-  document.querySelector('.chatNick').value = ${JSON.stringify(NICK_B)};
+  document.querySelector('.chatGuestBox .chatNick').value = ${JSON.stringify(NICK_B)};
   document.querySelector('.chatInput').value = ${JSON.stringify(MSG_B)};
-  document.querySelector('.chatSend').click();
+  document.querySelector('.chatSendBtn').click();
   return 1;
 `);
 let bOk = false;
 for (let i = 0; i < 30; i++) {
   await sleep(400);
-  const s = await B.s.ev("return document.querySelector('.chatStatus').textContent");
+  const s = await B.s.ev("return document.querySelector('.chatFootStatus').textContent");
   if (s.includes('已发送')) { bOk = true; break; }
   if (s.includes('频繁') || s.includes('失败')) break;
 }
@@ -171,9 +176,12 @@ await admin.s.ev(`
   return 1;
 `);
 for (let i = 0; i < 40; i++) { await sleep(500); if (await admin.s.ev("return !document.getElementById('panelBox').hidden")) break; }
-await sleep(1500);
-
-const adminSees = await admin.s.ev("return document.getElementById('msgList').textContent");
+let adminSees = '';
+for (let i = 0; i < 40; i++) {
+  await sleep(500);
+  adminSees = await admin.s.ev("return document.getElementById('msgList').textContent");
+  if (adminSees.includes('测试甲') || adminSees.includes('测试乙')) break;
+}
 check('后台能看到聊天记录', adminSees.includes('测试甲') || adminSees.includes('测试乙'), adminSees.slice(0, 40));
 
 const adminRows = await (await fetch(`${SB}/rest/v1/messages?select=id,nick,body&nick=like.*测试*`, {
