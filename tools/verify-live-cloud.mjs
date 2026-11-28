@@ -128,7 +128,7 @@ async function login() {
   /* 1. 公开提交 */
   const join = await openTab(SITE + 'join.html');
   const initialCount = await join.s.eval("return document.getElementById('count').textContent");
-  check('公开页加载云端名簿', /已通过\\s*\\d+\\s*位/.test(initialCount), initialCount.trim());
+  check('公开页加载云端名簿', /已通过\s*\d+\s*位/.test(initialCount), initialCount.trim());
 
   await join.s.eval(`
     document.getElementById('fName').value = ${JSON.stringify(TEST_NAME)};
@@ -137,8 +137,13 @@ async function login() {
     document.getElementById('joinBtn').click();
     return 1;
   `);
-  await sleep(1800);
-  const st = await join.s.eval("return document.getElementById('submitStatus').textContent");
+  // 到 Supabase 的往返可能较慢，轮询等待状态文案落地
+  let st = '';
+  for (let i = 0; i < 40; i++) {
+    await sleep(500);
+    st = await join.s.eval("return document.getElementById('submitStatus').textContent");
+    if (st.includes('等待团长审阅') || st.includes('失败')) break;
+  }
   check('提交成功并提示待审', st.includes('等待团长审阅'), st);
 
   const pending = await rest('applications?select=id,name,status&name=eq.' + encodeURIComponent(TEST_NAME), { token });
@@ -156,10 +161,19 @@ async function login() {
     document.getElementById('loginBtn').click();
     return 1;
   `);
-  await sleep(2000);
-  const loggedIn = await admin.s.eval("return !document.getElementById('panelBox').hidden");
+  let loggedIn = false;
+  for (let i = 0; i < 40; i++) {
+    await sleep(500);
+    loggedIn = await admin.s.eval("return !document.getElementById('panelBox').hidden");
+    if (loggedIn) break;
+  }
   check('后台登录成功', loggedIn === true);
-  const found = await admin.s.eval(`return document.getElementById('adminList').textContent.includes(${JSON.stringify(TEST_NAME)})`);
+  let found = false;
+  for (let i = 0; i < 40; i++) {
+    await sleep(500);
+    found = await admin.s.eval(`return document.getElementById('adminList').textContent.includes(${JSON.stringify(TEST_NAME)})`);
+    if (found) break;
+  }
   check('后台能看到这条待审', found === true, TEST_NAME);
 
   const clicked = await admin.s.eval(`
@@ -171,9 +185,12 @@ async function login() {
     return true;
   `);
   check('点击「通过」', clicked === true);
-  await sleep(2000);
-
-  const after = await rest('applications?select=status&id=eq.' + rowId, { token });
+  let after = [];
+  for (let i = 0; i < 40; i++) {
+    await sleep(500);
+    after = await rest('applications?select=status&id=eq.' + rowId, { token });
+    if (after.length === 1 && after[0].status === 'approved') break;
+  }
   check('数据库状态 = approved', after.length === 1 && after[0].status === 'approved', JSON.stringify(after));
 
   const pub = await rest('applications?select=name,status&id=eq.' + rowId);
@@ -181,8 +198,12 @@ async function login() {
 
   /* 3. 公开页回显 */
   const join2 = await openTab(SITE + 'join.html');
-  await sleep(600);
-  const listText = await join2.s.eval("return document.getElementById('list').textContent");
+  let listText = '';
+  for (let i = 0; i < 40; i++) {
+    await sleep(500);
+    listText = await join2.s.eval("return document.getElementById('list').textContent");
+    if (listText.includes(TEST_NAME)) break;
+  }
   check('公开名簿显示该团员', listText.includes(TEST_NAME), TEST_NAME);
 
   /* 4. 清理 */
