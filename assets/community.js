@@ -7,7 +7,6 @@
 
   if (!window.SosBackend || !SosBackend.configured) return;
 
-  var MEMBER_KEY = 'sos-member';
   var NICK_KEY = 'sos-community-nick';
 
   var bodyEl = document.getElementById('composerBody');
@@ -16,11 +15,6 @@
   var sendBtn = document.getElementById('composerSend');
   var statusEl = document.getElementById('composerStatus');
   var whoEl = document.getElementById('composerWho');
-  var loginBtn = document.getElementById('composerLoginBtn');
-  var loginBox = document.getElementById('composerLogin');
-  var loginCode = document.getElementById('composerCode');
-  var loginSubmit = document.getElementById('composerLoginSubmit');
-  var loginCancel = document.getElementById('composerLoginCancel');
   var feedEl = document.getElementById('feed');
   var refreshBtn = document.getElementById('feedRefresh');
   if (!feedEl) return;
@@ -34,19 +28,9 @@
     return n;
   }
 
-  /* ---------- 身份 ---------- */
+  /* ---------- 身份（统一由 SosAuth 提供） ---------- */
   function getMember() {
-    try {
-      var m = JSON.parse(localStorage.getItem(MEMBER_KEY) || 'null');
-      return m && m.name && m.code ? m : null;
-    } catch (e) { return null; }
-  }
-
-  function saveMember(m) {
-    try {
-      if (m) localStorage.setItem(MEMBER_KEY, JSON.stringify(m));
-      else localStorage.removeItem(MEMBER_KEY);
-    } catch (e) { /* 忽略 */ }
+    return (window.SosAuth && window.SosAuth.member()) || null;
   }
 
   function getNick() {
@@ -58,20 +42,23 @@
 
   function applyIdentity() {
     var me = getMember();
+    var leader = window.SosAuth && window.SosAuth.isLeader();
     whoEl.textContent = '';
-    if (me) {
+
+    if (leader) {
+      whoEl.appendChild(el('span', 'memberTag', '👑 团长'));
+      whoEl.appendChild(document.createTextNode(' 你拥有最高权限，可直接删除任意动态与评论'));
+      nickEl.hidden = true;
+      bodyEl.placeholder = '以团长身份发言…（500 字以内）';
+    } else if (me) {
       whoEl.appendChild(el('span', 'memberTag', '✓ 团员'));
       whoEl.appendChild(document.createTextNode(' ' + me.name + '（' + (me.identity || '普通人类') + '）'));
       nickEl.hidden = true;
-      loginBtn.textContent = '退出';
-      loginBtn.hidden = false;
       bodyEl.placeholder = '以 ' + me.name + ' 的身份发言…（500 字以内）';
     } else {
-      whoEl.appendChild(document.createTextNode('以访客身份发言，需要填一个昵称'));
+      whoEl.appendChild(document.createTextNode('以访客身份发言，需要填一个昵称。想用团员身份？点右上角「登录」。'));
       nickEl.hidden = false;
       if (!nickEl.value) nickEl.value = getNick();
-      loginBtn.textContent = '团员登录';
-      loginBtn.hidden = false;
       bodyEl.placeholder = '说点什么…（500 字以内）';
     }
   }
@@ -355,41 +342,10 @@
     loadFeed().then(function () { refreshBtn.disabled = false; });
   });
 
-  loginBtn.addEventListener('click', function () {
-    var me = getMember();
-    if (me) {
-      saveMember(null);
-      applyIdentity();
-      setStatus('已退出团员身份。');
-      return;
-    }
-    loginBox.hidden = !loginBox.hidden;
-    if (!loginBox.hidden) loginCode.focus();
-  });
-
-  loginCancel.addEventListener('click', function () { loginBox.hidden = true; });
-
-  loginSubmit.addEventListener('click', function () {
-    var code = loginCode.value.trim();
-    if (!code) return;
-    loginSubmit.disabled = true;
-    loginSubmit.textContent = '验证中…';
-    SosBackend.memberLogin(code).then(function (row) {
-      saveMember({ name: row.name, identity: row.identity, code: code.toUpperCase(), at: Date.now() });
-      loginBox.hidden = true;
-      loginCode.value = '';
-      applyIdentity();
-      setStatus('已登录为 ' + row.name + '。');
-    }).catch(function (err) {
-      setStatus(err.message || String(err), true);
-    }).then(function () {
-      loginSubmit.disabled = false;
-      loginSubmit.textContent = '登录';
-    });
-  });
-
-  loginCode.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') loginSubmit.click();
+  /* 登录状态变化（顶栏统一登录触发）→ 刷新身份与信息流 */
+  document.addEventListener('sos-auth-changed', function () {
+    applyIdentity();
+    loadFeed();
   });
 
   /* ---------- 启动 ---------- */

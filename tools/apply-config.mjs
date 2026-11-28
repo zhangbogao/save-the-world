@@ -13,7 +13,8 @@ const content = `/* ============================================================
    ============================================================ */
 window.SOS_CONFIG = {
   supabaseUrl: '${prov.projectUrl}',
-  supabaseAnonKey: '${prov.anonKey}'
+  supabaseAnonKey: '${prov.anonKey}',
+  leaderEmail: '${prov.adminEmail}'
 };
 `;
 

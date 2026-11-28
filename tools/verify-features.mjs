@@ -146,7 +146,6 @@ const ANN = '验收公告 ' + Math.random().toString(36).slice(2, 6) + '：本�
 
 await goto(SITE + 'admin.html');
 await ev(`
-  document.getElementById('aEmail').value = ${JSON.stringify(prov.adminEmail)};
   document.getElementById('aPass').value = ${JSON.stringify(prov.adminPassword)};
   document.getElementById('loginBtn').click();
   return 1;

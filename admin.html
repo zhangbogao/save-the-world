@@ -47,16 +47,12 @@
 
   <section id="loginBox" hidden>
     <div class="panel" style="max-width:460px">
-      <h3>管理员登录</h3>
-      <p>使用在 Supabase 中创建、并已写入 <code>admins</code> 表的邮箱登录。</p>
+      <h3>团长登录</h3>
+      <p>与团员登录方式相同：输入数字口令即可，无需邮箱。</p>
       <form class="form" id="loginForm" novalidate>
         <div class="row">
-          <label for="aEmail">邮箱</label>
-          <input id="aEmail" type="email" autocomplete="username" placeholder="you@example.com" required>
-        </div>
-        <div class="row">
-          <label for="aPass">密码</label>
-          <input id="aPass" type="password" autocomplete="current-password" placeholder="••••••••" required>
+          <label for="aPass">团长口令（8 位数字）</label>
+          <input id="aPass" type="text" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="请输入数字口令" required>
           <div class="err" id="loginErr" role="alert"></div>
         </div>
         <div class="formActions">
@@ -148,7 +144,6 @@
   var panelBox  = document.getElementById('panelBox');
   var loginForm = document.getElementById('loginForm');
   var loginErr  = document.getElementById('loginErr');
-  var emailEl   = document.getElementById('aEmail');
   var passEl    = document.getElementById('aPass');
   var loginBtn  = document.getElementById('loginBtn');
   var whoami    = document.getElementById('whoami');
@@ -293,16 +288,17 @@
   loginForm.addEventListener('submit', function (e) {
     e.preventDefault();
     loginErr.textContent = '';
-    var email = emailEl.value.trim();
-    var pass = passEl.value;
-    if (!email || !pass) { loginErr.textContent = '请填写邮箱和密码。'; return; }
+    var code = passEl.value.trim();
+    var email = (window.SOS_CONFIG && window.SOS_CONFIG.leaderEmail) || '';
+    if (!code) { loginErr.textContent = '请输入团长口令。'; return; }
+    if (!email) { loginErr.textContent = '配置缺少 leaderEmail。'; return; }
     loginBtn.disabled = true;
-    loginBtn.textContent = '登录中…';
-    SosBackend.login(email, pass).then(function (s) {
+    loginBtn.textContent = '验证中…';
+    SosBackend.login(email, code).then(function (s) {
       passEl.value = '';
       showPanel(s.email);
     }).catch(function (err) {
-      loginErr.textContent = err.message || '登录失败。';
+      loginErr.textContent = '口令不正确。';
     }).then(function () {
       loginBtn.disabled = false;
       loginBtn.textContent = '登录';

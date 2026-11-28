@@ -161,21 +161,21 @@ const shot = await send('Page.captureScreenshot', { format: 'png' });
 fs.writeFileSync(path.join(OUT, 'feature-community-1280.png'), Buffer.from(shot.data, 'base64'));
 console.log('  截图: feature-community-1280.png');
 
-/* 5. 团员登录后发帖带认证 */
-await ev("document.getElementById('composerLoginBtn').click(); return 1");
-await sleep(300);
+/* 5. 团员通过顶栏统一登录后发帖带认证 */
+await ev("document.querySelector('.authBtn').click(); return 1");
+await sleep(400);
 await ev(`
-  document.getElementById('composerCode').value = ${JSON.stringify(codeMap[member.id])};
-  document.getElementById('composerLoginSubmit').click();
+  document.querySelector('.authPanel .authInput').value = ${JSON.stringify(codeMap[member.id])};
+  document.querySelector('.authPanel .authSubmit').click();
   return 1;
 `);
 let mLogged = false;
-for (let i = 0; i < 30; i++) {
+for (let i = 0; i < 40; i++) {
   await sleep(400);
   mLogged = await ev("return document.getElementById('composerWho').textContent.includes('✓ 团员')");
   if (mLogged) break;
 }
-check('团员用入团码登录成功', mLogged === true);
+check('团员用入团码登录成功（统一入口）', mLogged === true);
 
 const nickHidden = await ev("return document.getElementById('composerNick').hidden");
 check('团员登录后隐藏昵称输入', nickHidden === true);

@@ -650,6 +650,68 @@ footer nav a:hover{color:var(--text);border-bottom-color:var(--line)}
   .leaderPanel{width:calc(100vw - 24px)}
 }
 
+/* ===== 统一登录（顶栏入口） ===== */
+.authRoot{position:relative;flex:none}
+.authBtn{
+  display:flex;align-items:center;gap:6px;
+  cursor:pointer;font-family:inherit;font-size:13px;font-weight:800;
+  padding:7px 14px;border-radius:999px;
+  border:1px solid var(--line);background:var(--card);color:var(--muted);
+  transition:color .2s,border-color .2s,background .2s;
+  white-space:nowrap;max-width:150px;overflow:hidden;
+}
+.authBtn:hover{color:var(--text);border-color:rgba(255,212,0,.5)}
+.authBtn.member{color:var(--cyan);border-color:rgba(53,224,255,.45);background:rgba(53,224,255,.1)}
+.authBtn.on{color:#0b0e23;background:linear-gradient(90deg,var(--yellow),var(--pink));border-color:transparent}
+.authIcon{font-size:13px;line-height:1}
+
+.authPanel{
+  position:absolute;right:0;top:calc(100% + 10px);z-index:80;
+  width:min(280px,calc(100vw - 32px));
+  background:var(--bar);border:1px solid var(--line);border-radius:14px;
+  backdrop-filter:blur(16px);padding:14px;
+  box-shadow:0 18px 48px rgba(0,0,0,.42);
+  animation:leaderIn .22s cubic-bezier(.2,.9,.3,1.1);
+}
+.authHead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.authHead b{flex:1;font-size:14px;letter-spacing:1px}
+.authClose{
+  border:0;background:transparent;color:var(--muted);cursor:pointer;
+  font-size:17px;line-height:1;padding:2px 6px;border-radius:6px;font-family:inherit;
+}
+.authClose:hover{color:var(--text);background:var(--card-hover)}
+.authLogin{display:flex;flex-direction:column;gap:8px}
+.authInput{
+  width:100%;border-radius:9px;border:1px solid var(--line);
+  background:var(--input);color:var(--text);font-family:inherit;font-size:14px;
+  letter-spacing:3px;text-align:center;padding:10px 12px;outline:none;
+  transition:border-color .2s;
+}
+.authInput:focus{border-color:var(--yellow)}
+.authSubmit{width:100%;padding:9px 20px;font-size:13.5px}
+.authMsg{font-size:12px;color:var(--pink);min-height:16px}
+.authMsg.err{color:var(--pink)}
+.authHint{font-size:11.5px;color:var(--muted);line-height:1.6;opacity:.9}
+.authLogged{display:flex;flex-direction:column;gap:10px}
+.authWho{font-size:13px;color:var(--text);line-height:1.6}
+.authActions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.authBtnSmall{padding:7px 14px;font-size:12.5px;text-decoration:none}
+
+/* 团长专属：内容上的删除按钮 */
+.leaderDel{
+  border:1px solid rgba(255,77,157,.45);background:rgba(255,77,157,.1);
+  color:var(--pink);cursor:pointer;font-family:inherit;
+  font-size:11.5px;font-weight:800;padding:4px 11px;border-radius:999px;
+  margin-left:auto;transition:background .2s;
+}
+.leaderDel:hover{background:rgba(255,77,157,.2)}
+.cmtItem .leaderDel{margin-left:8px}
+
+@media(max-width:640px){
+  .authBtn{padding:6px 10px;font-size:12px;max-width:110px}
+  .authPanel{width:calc(100vw - 28px);right:-40px}
+}
+
 /* ===== 响应式 ===== */
 @media(max-width:640px){
   .hero{padding:42px 0 32px}
