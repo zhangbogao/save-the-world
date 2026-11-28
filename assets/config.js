@@ -1,10 +1,8 @@
 /* ============================================================
    SOS团 · 后端配置
-   留空 = 本机 localStorage 模式（现状，仅自己浏览器可见）
-   填入 Supabase 项目地址与 anon public key = 云端收集 + 站内审批
-   注意：service_role key 绝对不能写在这里
+   由 tools/apply-config.mjs 依据 supabase/provision.json 生成
    ============================================================ */
 window.SOS_CONFIG = {
-  supabaseUrl: '',      // 例：https://abcdefghijk.supabase.co
-  supabaseAnonKey: ''   // Supabase → Project Settings → API → anon public
+  supabaseUrl: 'https://cvyznzfjicfwnhqvnkwt.supabase.co',
+  supabaseAnonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN2eXpuemZqaWNmd25ocXZua3d0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4NDA3NTcsImV4cCI6MjExMTQxNjc1N30.tGg7l0Xe3-8Jo6lAITGikGy1Su6nWVtd-xpwvQzcLhw'
 };

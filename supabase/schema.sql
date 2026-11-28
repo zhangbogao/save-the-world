@@ -82,18 +82,36 @@ create policy applications_admin_all
   using (public.is_admin())
   with check (public.is_admin());
 
--- ---------- 6. 落地你的管理员邮箱 ----------
+-- ---------- 6. 表级授权 ----------
+-- RLS 策略之外，角色还需要表级 GRANT 才能访问。
+-- 通过 Management API 建表时默认权限不会自动下发，必须显式授予。
+-- 这里用「先收全量、再按最小权限授予」，避免默认 ALL 里带上
+-- TRUNCATE / REFERENCES / TRIGGER —— TRUNCATE 不受 RLS 约束，必须收回。
+grant usage on schema public to anon, authenticated;
+
+revoke all on public.applications from anon;
+revoke all on public.applications from authenticated;
+
+-- 访客：可提交、可读（读的范围再由 RLS 收窄到 approved）
+grant select, insert on public.applications to anon;
+-- 登录用户：读写全量（范围由 RLS 的 is_admin() 收窄）
+grant select, insert, update, delete on public.applications to authenticated;
+
+-- 管理员名单：任何前端角色都无权直接读写，只有 is_admin() 能查
+revoke all on public.admins from anon, authenticated;
+
+-- ---------- 7. 落地你的管理员邮箱 ----------
 -- 把下面的邮箱改成你登录 Supabase 用的邮箱，然后取消注释执行：
 -- insert into public.admins(email) values ('you@example.com')
 --   on conflict (email) do nothing;
 
--- ---------- 7. 自检 ----------
--- 期望：1 行，且 public 下有 applications / admins 两张表
-select table_name, row_security
-from information_schema.tables
-where table_schema = 'public' and table_name in ('applications','admins');
+-- ---------- 8. 自检 ----------
+-- 期望：applications / admins 两行，rowsecurity 均为 true
+select tablename as table_name, rowsecurity
+from pg_tables
+where schemaname = 'public' and tablename in ('applications','admins');
 
--- 期望：4 条（insert / select / all 等）策略
+-- 期望：3 条策略（insert / select approved / admin all）
 select policyname, cmd, roles::text
 from pg_policies
 where schemaname = 'public' and tablename = 'applications';
