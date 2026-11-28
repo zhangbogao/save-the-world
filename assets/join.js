@@ -232,7 +232,114 @@
 
     loadApproved();
     refreshMyState();
+    initLeaderReview(loadApproved);
     return;
+  }
+
+  /* ============================================================
+     团长内嵌审核：登录团长后，在申请页直接通过/驳回
+     ============================================================ */
+  function initLeaderReview(refreshRoster) {
+    var section = document.getElementById('reviewSection');
+    var listEl = document.getElementById('reviewList');
+    var countEl = document.getElementById('reviewCount');
+    var msgEl = document.getElementById('reviewMsg');
+    var refreshBtn = document.getElementById('reviewRefresh');
+    if (!section || !listEl) return;
+
+    function isLeader() {
+      return !!(window.SosAuth && window.SosAuth.isLeader());
+    }
+
+    function msg(text, isError) {
+      msgEl.textContent = text || '';
+      msgEl.className = 'status' + (isError ? ' err' : '');
+    }
+
+    function renderRows(rows) {
+      listEl.textContent = '';
+      countEl.textContent = rows.length + ' 份待审';
+
+      if (!rows.length) {
+        var e = document.createElement('div');
+        e.className = 'reviewEmpty';
+        e.textContent = '没有待审申请。全部处理完了。';
+        listEl.appendChild(e);
+        return;
+      }
+
+      rows.forEach(function (a) {
+        var card = document.createElement('div');
+        card.className = 'reviewCard';
+
+        var row1 = document.createElement('div');
+        row1.className = 'row1';
+        var name = document.createElement('b');
+        name.textContent = a.name;
+        var idt = document.createElement('span');
+        idt.className = 'tag';
+        idt.textContent = a.identity;
+        var meta = document.createElement('span');
+        meta.className = 'meta2';
+        meta.textContent = fmtDate(a.created_at) || '';
+        row1.append(name, idt, meta);
+
+        var reason = document.createElement('div');
+        reason.className = 'reason';
+        reason.textContent = a.reason ? '理由：' + a.reason : '（未填写理由）';
+
+        var acts = document.createElement('div');
+        acts.className = 'acts';
+
+        function mkBtn(label, status, cls) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'btn ' + (cls || '');
+          b.textContent = label;
+          b.addEventListener('click', function () {
+            b.disabled = true;
+            msg('正在处理「' + a.name + '」…');
+            SosBackend.setStatus(a.id, status).then(function () {
+              msg('已' + (status === 'approved' ? '通过' : '驳回') + '「' + a.name + '」。');
+              return (refreshRoster ? refreshRoster() : Promise.resolve());
+            }).then(function () {
+              return load();
+            }).catch(function (err) {
+              msg(err.message || String(err), true);
+              b.disabled = false;
+            });
+          });
+          return b;
+        }
+
+        acts.append(mkBtn('通过', 'approved', ''), mkBtn('驳回', 'rejected', 'ghost'));
+        card.append(row1, reason, acts);
+        listEl.appendChild(card);
+      });
+    }
+
+    function load() {
+      return SosBackend.listAll().then(function (rows) {
+        var pending = (rows || []).filter(function (r) { return r.status === 'pending'; });
+        renderRows(pending);
+      }).catch(function (err) {
+        msg(err.message || String(err), true);
+      });
+    }
+
+    function sync() {
+      var leader = isLeader();
+      section.hidden = !leader;
+      if (leader) load();
+    }
+
+    refreshBtn.addEventListener('click', function () {
+      refreshBtn.disabled = true;
+      load().then(function () { refreshBtn.disabled = false; });
+    });
+
+    document.addEventListener('sos-auth-changed', sync);
+    sync();
   }
 
   /* ============================================================

@@ -40,6 +40,17 @@
     <p>不需要特长，不需要履历。唯一的要求是——你不能是个无聊的人。</p>
   </header>
 
+  <section id="reviewSection" hidden>
+    <h2>待审申请 <em>REVIEW · 仅团长可见</em></h2>
+    <div class="reviewBar">
+      <span id="reviewCount">0 份待审</span>
+      <button class="chatMini" type="button" id="reviewRefresh">刷新</button>
+      <a class="chatMini" href="admin.html">更多管理</a>
+    </div>
+    <div class="status" id="reviewMsg" role="status"></div>
+    <div id="reviewList" class="adminList"></div>
+  </section>
+
   <section>
     <div class="panel">
       <h3>申请表</h3>
