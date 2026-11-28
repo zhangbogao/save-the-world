@@ -570,6 +570,75 @@ footer nav a:hover{color:var(--text);border-bottom-color:var(--line)}
   .cmtFormRow{flex-wrap:wrap}
 }
 
+/* ===== 团长登录（站点级） ===== */
+.leaderRoot{position:fixed;right:18px;bottom:18px;z-index:75;font-size:14px}
+.leaderBtn{
+  display:flex;align-items:center;gap:7px;
+  cursor:pointer;font-family:inherit;font-size:13px;font-weight:800;
+  padding:10px 16px;border-radius:999px;
+  border:1px solid var(--line);background:var(--bar);color:var(--text);
+  backdrop-filter:blur(10px);text-decoration:none;
+  box-shadow:0 10px 26px rgba(0,0,0,.28);
+  transition:transform .2s,border-color .2s,color .2s;
+}
+.leaderBtn:hover{transform:translateY(-2px);border-color:rgba(255,212,0,.55)}
+.leaderBtn.on{
+  color:#0b0e23;
+  background:linear-gradient(90deg,var(--yellow),var(--pink));
+  border-color:transparent;
+}
+.leaderIcon{font-size:14px;line-height:1}
+
+.leaderPanel{
+  position:absolute;right:0;bottom:56px;
+  width:min(300px,calc(100vw - 36px));
+  background:var(--bar);border:1px solid var(--line);border-radius:14px;
+  backdrop-filter:blur(16px);padding:14px;
+  box-shadow:0 18px 48px rgba(0,0,0,.42);
+  animation:leaderIn .22s cubic-bezier(.2,.9,.3,1.1);
+}
+@keyframes leaderIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+.leaderHead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.leaderHead b{flex:1;font-size:14px;letter-spacing:1px}
+.leaderClose{
+  border:0;background:transparent;color:var(--muted);cursor:pointer;
+  font-size:17px;line-height:1;padding:2px 6px;border-radius:6px;font-family:inherit;
+}
+.leaderClose:hover{color:var(--text);background:var(--card-hover)}
+.leaderForm{display:flex;flex-direction:column;gap:8px}
+.leaderInput{
+  width:100%;border-radius:9px;border:1px solid var(--line);
+  background:var(--input);color:var(--text);font-family:inherit;font-size:13px;
+  padding:9px 12px;outline:none;transition:border-color .2s;
+}
+.leaderInput:focus{border-color:var(--yellow)}
+.leaderSubmit{padding:9px 20px;font-size:13.5px;width:100%}
+.leaderMsg{font-size:12px;color:var(--pink);min-height:16px}
+.leaderMsg.err{color:var(--pink)}
+.leaderHint{font-size:11.5px;color:var(--muted);line-height:1.6;margin-top:10px;opacity:.9}
+.leaderWho{
+  font-size:12px;color:var(--yellow);font-family:ui-monospace,Consolas,monospace;
+  margin-bottom:10px;word-break:break-all;
+}
+.leaderActions{display:flex;gap:8px;align-items:center}
+.leaderBtn.leaderBtnGhost{padding:7px 14px;font-size:12.5px}
+
+/* 团长专属：内容上的删除按钮 */
+.leaderDel{
+  border:1px solid rgba(255,77,157,.45);background:rgba(255,77,157,.1);
+  color:var(--pink);cursor:pointer;font-family:inherit;
+  font-size:11.5px;font-weight:800;padding:4px 11px;border-radius:999px;
+  margin-left:auto;transition:background .2s;
+}
+.leaderDel:hover{background:rgba(255,77,157,.2)}
+.cmtItem .leaderDel{margin-left:8px}
+
+@media(max-width:640px){
+  .leaderRoot{right:12px;bottom:12px}
+  .leaderBtn{padding:9px 13px;font-size:12.5px}
+  .leaderPanel{width:calc(100vw - 24px)}
+}
+
 /* ===== 响应式 ===== */
 @media(max-width:640px){
   .hero{padding:42px 0 32px}

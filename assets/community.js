@@ -122,6 +122,26 @@
     return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
   }
 
+  function isLeader() {
+    try { return !!SosBackend.currentUser(); } catch (e) { return false; }
+  }
+
+  function leaderDeleteBtn(onClick, label) {
+    var b = el('button', 'leaderDel', label || '删除');
+    b.type = 'button';
+    b.addEventListener('click', function (e) {
+      e.stopPropagation();
+      b.disabled = true;
+      b.textContent = '删除中…';
+      onClick().catch(function (err) {
+        setStatus(err.message || String(err), true);
+        b.disabled = false;
+        b.textContent = label || '删除';
+      });
+    });
+    return b;
+  }
+
   /* ---------- 渲染信息流 ---------- */
   function renderFeed(rows) {
     feedEl.textContent = '';
@@ -184,6 +204,17 @@
     });
 
     actions.append(likeBtn, cmtBtn);
+
+    /* 团长：直接删除任意动态 */
+    if (isLeader()) {
+      actions.appendChild(leaderDeleteBtn(function () {
+        return SosBackend.deletePost(p.id).then(function () {
+          setStatus('已删除该动态。');
+          return loadFeed();
+        });
+      }, '删除动态'));
+    }
+
     card.append(head, body, actions);
 
     var cmtBox = el('div', 'cmtBox');
@@ -212,6 +243,13 @@
           head.appendChild(el('b', null, c.nick));
           if (c.member_id) head.appendChild(el('span', 'memberTag', '✓ 团员'));
           head.appendChild(el('span', 'cmtTime', fmt(c.created_at)));
+          if (isLeader()) {
+            head.appendChild(leaderDeleteBtn(function () {
+              return SosBackend.deleteComment(c.id).then(function () {
+                return loadComments(postId, box);
+              });
+            }));
+          }
           item.append(head, el('div', 'cmtBody', c.body));
           list.appendChild(item);
         });
