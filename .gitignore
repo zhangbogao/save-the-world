@@ -1,0 +1,6 @@
+# 本地凭据，绝不提交
+supabase/pat.txt
+supabase/provision.json
+*.pat
+.env
+.env.*
