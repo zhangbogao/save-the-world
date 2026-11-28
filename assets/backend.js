@@ -106,6 +106,33 @@
     });
   }
 
+  /* ---------------- 闲聊室 ---------------- */
+
+  // 公开：拉最近消息（按时间正序返回，便于渲染）
+  function listMessages(sinceIso) {
+    var q = '/rest/v1/messages?select=id,nick,body,created_at' +
+      '&visible=eq.true' +
+      '&order=created_at.desc&limit=80';
+    return request(q).then(function (rows) {
+      var list = Array.isArray(rows) ? rows.slice().reverse() : [];
+      if (sinceIso) list = list.filter(function (m) { return m.created_at > sinceIso; });
+      return list;
+    });
+  }
+
+  // 公开：发一条消息
+  function sendMessage(nick, body) {
+    var n = String(nick || '').trim().slice(0, 16);
+    var b = String(body || '').trim().slice(0, 200);
+    if (!n) return Promise.reject(new Error('请先填一个昵称。'));
+    if (!b) return Promise.reject(new Error('消息不能为空。'));
+    return request('/rest/v1/messages', {
+      method: 'POST',
+      headers: { 'Prefer': 'return=representation' },
+      body: { nick: n, body: b, visible: true }
+    });
+  }
+
   /* ---------------- 管理员 ---------------- */
 
   async function login(email, password) {
@@ -239,6 +266,25 @@
     return s ? s.email : null;
   }
 
+  /* ---------------- 闲聊室管理（仅管理员） ---------------- */
+
+  function listAllMessages() {
+    return withAuth(function (token) {
+      return request('/rest/v1/messages' +
+        '?select=id,nick,body,visible,created_at' +
+        '&order=created_at.desc&limit=100', { token: token });
+    });
+  }
+
+  function deleteMessage(id) {
+    return withAuth(function (token) {
+      return request('/rest/v1/messages?id=eq.' + encodeURIComponent(id), {
+        method: 'DELETE',
+        token: token
+      });
+    });
+  }
+
   window.SosBackend = {
     configured: configured(),
     submit: submit,
@@ -252,6 +298,10 @@
     listAnnouncements: listAnnouncements,
     createAnnouncement: createAnnouncement,
     setAnnouncementActive: setAnnouncementActive,
-    deleteAnnouncement: deleteAnnouncement
+    deleteAnnouncement: deleteAnnouncement,
+    listMessages: listMessages,
+    sendMessage: sendMessage,
+    listAllMessages: listAllMessages,
+    deleteMessage: deleteMessage
   };
 })();

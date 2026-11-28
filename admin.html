@@ -103,6 +103,13 @@
       </form>
       <div class="annList" id="annList"></div>
     </div>
+
+    <div class="panel" style="margin-top:26px">
+      <h3>闲聊室管理</h3>
+      <p>删除后会立即从访客的聊天窗消失。最近 100 条。</p>
+      <div class="status" id="msgMsg" role="status"></div>
+      <div id="msgList"></div>
+    </div>
   </section>
 
 </main>
@@ -441,6 +448,93 @@
         load();
       }
     }, 800);
+  }
+})();
+
+/* ============================================================
+   闲聊室管理
+   ============================================================ */
+(function () {
+  'use strict';
+  var listEl = document.getElementById('msgList');
+  var msgEl = document.getElementById('msgMsg');
+  if (!listEl) return;
+  if (!window.SosBackend || !SosBackend.configured) return;
+
+  var rows = [];
+
+  function msg(text, isError) {
+    msgEl.textContent = text || '';
+    msgEl.className = 'status' + (isError ? ' err' : '');
+  }
+
+  function fmt(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    var p = function (n) { return String(n).padStart(2, '0'); };
+    return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function render() {
+    listEl.textContent = '';
+    if (!rows.length) {
+      var e = document.createElement('div');
+      e.className = 'empty';
+      e.textContent = '聊天室还没有消息。';
+      listEl.appendChild(e);
+      return;
+    }
+
+    rows.forEach(function (r) {
+      var row = document.createElement('div');
+      row.className = 'msgRow' + (r.visible ? '' : ' hidden-msg');
+
+      var who = document.createElement('span');
+      who.className = 'who';
+      who.textContent = r.nick;
+
+      var txt = document.createElement('span');
+      txt.className = 'txt';
+      txt.textContent = r.body;
+
+      var meta = document.createElement('span');
+      meta.className = 'meta';
+      meta.textContent = fmt(r.created_at);
+
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'btn ghost';
+      del.style.cssText = 'padding:4px 12px;font-size:12px';
+      del.textContent = '删除';
+      del.addEventListener('click', function () {
+        SosBackend.deleteMessage(r.id).then(function () {
+          msg('已删除。');
+          return load();
+        }).catch(function (err) {
+          msg(err.message || String(err), true);
+        });
+      });
+
+      row.append(who, txt, meta, del);
+      listEl.appendChild(row);
+    });
+  }
+
+  function load() {
+    return SosBackend.listAllMessages().then(function (data) {
+      rows = Array.isArray(data) ? data : [];
+      render();
+    }).catch(function (err) {
+      msg(err.message || String(err), true);
+    });
+  }
+
+  var panel = document.getElementById('panelBox');
+  if (panel) {
+    var t = setInterval(function () {
+      if (!panel.hidden) { clearInterval(t); load(); }
+    }, 900);
   }
 })();
 </script>
