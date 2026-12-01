@@ -32,7 +32,8 @@ sos-site/
 ├─ supabase/
 │  └─ schema.sql         建表 + RLS 策略 + admins 白名单 + 自检查询
 ├─ docs/
-│  └─ deploy-supabase.md 云端接入步骤、接口表、安全清单、排错
+│  ├─ deploy-supabase.md 云端接入步骤、接口表、安全清单、排错
+│  └─ screenshots/       28 张验收截图 + 索引（见 screenshots/README.md）
 ├─ tools/
 │  ├─ verify.mjs         本机模式功能自检（23 项）
 │  ├─ verify-cloud.mjs   云端模式全流程自检（25 项）
@@ -125,6 +126,12 @@ $env:SOS_SHOTS="sos-site-shots"; node sos-site/tools/layout.mjs
 ```
 
 当前结果：本机模式 23/23、云端模式 25/25、布局 10/10 无横向越界（1280 与 390 两档，含 `admin.html`）。
+
+截图已归档到 [`docs/screenshots/`](docs/screenshots/README.md)（28 张，约 11.2 MB），索引里按「页面整页 / 云端模式 / 功能留档 / 历史留档」分组。想让 `layout.mjs` 直接覆写归档目录：
+
+```powershell
+$env:SOS_SHOTS="sos-site/docs/screenshots"; node sos-site/tools/layout.mjs
+```
 
 ---
 
